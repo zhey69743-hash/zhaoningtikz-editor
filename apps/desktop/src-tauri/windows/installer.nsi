@@ -514,15 +514,39 @@ Function .onInit
   ; duplicate installation, shortcuts or uninstall entry behind. The uninstaller
   ; keeps %APPDATA%\com.zhaoning.tikzeditor, so settings and recent files survive.
   ReadRegStr $R8 SHCTX "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhaoning TikZ Editor" "InstallLocation"
+  ; Previous installers may write the path with surrounding quotes. Strip them:
+  ; a quoted path breaks IfFileExists and ExecWait for "$R8\uninstall.exe".
+  ${If} $R8 != ""
+    StrCpy $R9 $R8 1
+    ${If} $R9 == '"'
+      StrCpy $R8 $R8 "" 1
+    ${EndIf}
+    StrCpy $R9 $R8 1 -1
+    ${If} $R9 == '"'
+      StrLen $R9 $R8
+      IntOp $R9 $R9 - 1
+      StrCpy $R8 $R8 $R9
+    ${EndIf}
+  ${EndIf}
   ${If} $R8 == ""
     StrCpy $R8 "$LOCALAPPDATA\Zhaoning TikZ Editor"
   ${EndIf}
   IfFileExists "$R8\uninstall.exe" 0 legacy_migration_done
     DetailPrint "Removing previous installation: $R8"
+    ; NSIS requires "_?=" to be the last argument and keeps spaces unquoted.
+    ClearErrors
     ExecWait '"$R8\uninstall.exe" /S _?=$R8'
-    Delete "$SMPROGRAMS\Zhaoning TikZ Editor.lnk"
-    Delete "$DESKTOP\Zhaoning TikZ Editor.lnk"
-    DeleteRegKey SHCTX "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhaoning TikZ Editor"
+    ; Never assume success: keep the old uninstall entry and shortcuts when the
+    ; old executable survives, so the user can retry or uninstall manually.
+    IfFileExists "$R8\tikz-editor.exe" legacy_migration_failed 0
+      Delete "$SMPROGRAMS\Zhaoning TikZ Editor.lnk"
+      Delete "$DESKTOP\Zhaoning TikZ Editor.lnk"
+      DeleteRegKey SHCTX "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhaoning TikZ Editor"
+      Delete "$R8\uninstall.exe"
+      RMDir "$R8"
+      Goto legacy_migration_done
+    legacy_migration_failed:
+      DetailPrint "Previous installation could not be removed automatically: $R8"
   legacy_migration_done:
 
   ${If} $INSTDIR == "${PLACEHOLDER_INSTALL_DIR}"

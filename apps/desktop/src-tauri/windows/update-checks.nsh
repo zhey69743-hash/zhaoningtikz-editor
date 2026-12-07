@@ -30,7 +30,7 @@ Function TikzUpdateChecksPage
     ${EndIf}
     StrCpy $TikzUpdatePageVisited 1
   ${EndIf}
-  ${NSD_CreateCheckbox} 0 20u 100% 24u "Automatically check for updates when TikZ Editor starts"
+  ${NSD_CreateCheckbox} 0 20u 100% 24u "Automatically check for updates when Zh TikZ Editor starts"
   Pop $TikzUpdateCheckbox
   ${If} $TikzUpdateChecks == "1"
     ${NSD_Check} $TikzUpdateCheckbox

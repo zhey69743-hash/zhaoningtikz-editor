@@ -1,4 +1,4 @@
-TikZ Editor for Windows (x64), portable edition
+Zh TikZ Editor for Windows (x64), portable edition
 
 Extract this ZIP into a writable local folder and run tikz-editor.exe.
 The executable automatically creates tikz-editor-data beside itself. Keep that
@@ -6,9 +6,9 @@ folder with the executable when moving the app: it holds settings, recent files,
 workspaces, recovery data, browser storage, logs and caches. No marker file is
 needed. This edition uses its own profile, separate from the installed edition.
 
-Updates: close TikZ Editor, extract the new portable ZIP over the program files,
-and KEEP your tikz-editor-data folder. Update notifications offer a ZIP download;
-this edition never runs an installer to update itself.
+Updates: close Zh TikZ Editor, extract the new portable ZIP over the program
+files, and KEEP your tikz-editor-data folder. This edition updates manually: it
+does not check for or download updates.
 
 Microsoft Edge WebView2 Runtime must already be installed. It is present on most
 Windows 10 and Windows 11 PCs. If missing, download the Evergreen Runtime from:

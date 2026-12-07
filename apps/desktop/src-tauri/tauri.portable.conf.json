@@ -1,6 +1,6 @@
 {
   "$schema": "../../../node_modules/@tauri-apps/cli/config.schema.json",
-  "identifier": "com.tikz.editor.portable",
+  "identifier": "com.zhaoning.tikzeditor.portable",
   "app": {
     "appDirectoriesOverride": "./tikz-editor-data"
   },

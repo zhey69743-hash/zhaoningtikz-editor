@@ -143,10 +143,11 @@ mod macos_about {
     };
     use tauri::AppHandle;
 
-    const APP_DISPLAY_NAME: &str = "TikZ Editor";
+    const APP_DISPLAY_NAME: &str = "Zhaoning TikZ Editor";
     const APP_AUTHOR: &str = "Dominik Peters";
+    const APP_FORK_MAINTAINER: &str = "zhaoning (personal fork)";
     const APP_LICENSE: &str = "MIT";
-    const APP_WEBSITE: &str = "https://tikz.dev/editor/";
+    const APP_WEBSITE: &str = "https://github.com/zhey69743-hash/zhaoningtikz-editor";
     const APP_ICON: &[u8] = include_bytes!("../icons/icon.png");
 
     pub fn show(app: AppHandle) -> Result<(), String> {
@@ -194,7 +195,9 @@ mod macos_about {
     }
 
     fn credits() -> Retained<NSMutableAttributedString> {
-        let text = format!("Author: {APP_AUTHOR}\nLicense: {APP_LICENSE}\nWebsite: {APP_WEBSITE}");
+        let text = format!(
+            "Author: {APP_AUTHOR}\nFork: {APP_FORK_MAINTAINER}\nLicense: {APP_LICENSE}\nWebsite: {APP_WEBSITE}"
+        );
         let credits = NSMutableAttributedString::from_nsstring(&NSString::from_str(&text));
         credits.setAlignment_range(
             NSTextAlignment::Center,
@@ -2225,7 +2228,7 @@ async fn desktop_fetch_arxiv_source(id_or_url: String) -> Result<ArxivSourcePayl
     let id = extract_arxiv_id(&id_or_url)?;
     let url = format!("https://arxiv.org/src/{id}");
     let client = reqwest::Client::builder()
-        .user_agent("TikZ Editor desktop arXiv source import")
+        .user_agent("Zhaoning TikZ Editor desktop arXiv source import")
         .build()
         .map_err(|error| error.to_string())?;
     let response = tokio::time::timeout(
@@ -3260,12 +3263,12 @@ pub fn run() {
     #[cfg(feature = "webdriver")]
     assert_eq!(
         context.config().identifier,
-        "com.tikz.editor.e2e",
+        "com.zhaoning.tikzeditor.e2e",
         "WebDriver builds require tauri.e2e.conf.json to isolate test storage"
     );
     if let Err(error) = portable::prepare(context.config()) {
         rfd::MessageDialog::new()
-            .set_title("Could Not Start Portable TikZ Editor")
+            .set_title("Could Not Start Portable Zhaoning TikZ Editor")
             .set_description(&error)
             .set_level(rfd::MessageLevel::Error)
             .show();

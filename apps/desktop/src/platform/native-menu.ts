@@ -96,7 +96,7 @@ export function createNativeDesktopMenuManager(options: {
   dispatchOpenRecent: (path: string) => void;
   reportError: (message: string, error?: unknown) => void;
 }) {
-  const APP_DISPLAY_NAME = "TikZ Editor";
+  const APP_DISPLAY_NAME = "Zhaoning TikZ Editor";
   const { getBridge, dispatchCommand, dispatchOpenRecent, reportError } = options;
   const commandRefs = new Map<AppMenuCommandId, NativeCommandRef[]>();
   let currentMenu: Menu | null = null;

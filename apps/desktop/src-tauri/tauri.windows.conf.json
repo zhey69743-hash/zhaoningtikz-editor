@@ -2,7 +2,7 @@
   "app": {
     "windows": [
       {
-        "title": "TikZ Editor",
+        "title": "Zhaoning TikZ Editor",
         "width": 1350,
         "height": 850,
         "resizable": true,

@@ -78,7 +78,7 @@ export function UpdateModal({ update, phase, isWindows, onInstall, onClose, onLa
 
         {downloadOnly ? (
           <p className={css.instructions} data-select="text">
-            To update, close TikZ Editor and replace its program files with the
+            To update, close Zhaoning TikZ Editor and replace its program files with the
             downloaded ZIP contents. Keep your tikz-editor-data folder.
           </p>
         ) : isWindows && phase.status !== "installing" ? (

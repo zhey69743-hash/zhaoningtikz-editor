@@ -43,7 +43,7 @@ fn set_power(state: &PresentationPowerState, active: bool) -> Result<(), String>
     let mut id = state.0.lock().map_err(|error| error.to_string())?;
     if active && *id == 0 {
         let kind = NSString::from_str("PreventUserIdleDisplaySleep");
-        let name = NSString::from_str("TikZ Editor presentation");
+        let name = NSString::from_str("Zhaoning TikZ Editor presentation");
         let result = unsafe {
             IOPMAssertionCreateWithName(
                 (&*kind as *const NSString).cast(),

@@ -1,5 +1,5 @@
 {
-  "identifier": "com.tikz.editor.e2e",
+  "identifier": "com.zhaoning.tikzeditor.e2e",
   "bundle": {
     "createUpdaterArtifacts": false
   }

@@ -44,7 +44,7 @@ npm run test:desktop:e2e
 The test-only `webdriver` Cargo feature registers
 [`tauri-plugin-wdio-webdriver`](https://github.com/webdriverio/desktop-mobile/tree/main/packages/tauri-plugin-webdriver).
 Normal builds leave this optional dependency and its HTTP server out. The E2E
-config uses `com.tikz.editor.e2e`, keeping its single-instance registration and
+config uses `com.zhaoning.tikzeditor.e2e`, keeping its single-instance registration and
 saved data separate from the installed editor. A feature-enabled binary refuses
 to start with the production identifier. The build writes the usual
 `src-tauri/target/release/tikz-editor` binary; rebuild normally before packaging.

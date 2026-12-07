@@ -672,7 +672,7 @@ export const APP_MENU_DEFINITION = [
       {
         kind: "command",
         commandId: APP_MENU_COMMAND_IDS.SHOW_ABOUT,
-        label: "About TikZ Editor Web",
+        label: "About Zhaoning TikZ Editor Web",
         platforms: ["web"]
       },
       { kind: "separator" },

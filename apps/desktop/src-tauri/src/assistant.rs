@@ -513,7 +513,7 @@ impl AssistantState {
                 json!({
                   "clientInfo": {
                     "name": "tikz_editor_desktop",
-                    "title": "TikZ Editor Desktop",
+                    "title": "Zhaoning TikZ Editor Desktop",
                     "version": app_version
                   },
                   "capabilities": {

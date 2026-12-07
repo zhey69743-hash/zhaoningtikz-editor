@@ -97,7 +97,7 @@ npx vitest run --maxWorkers=2
 - **阶段 1**：应用身份与更新器剥离（productName / identifier / updater；README fork 声明）
 - **阶段 2**：简体中文界面——新建 `packages/app/src/i18n/`（zh.ts + en fallback，不引入新依赖）；settings 增加 `language` 字段；接入顺序：菜单 → 设置面板 → 工具栏/右键菜单 → 导出/示例对话框；每批跑 lint + 针对性测试 + e2e 验证（测试多用 data-testid，文案断言风险可控）
 - **阶段 3**：科研绘图模板与默认样式——新增 `packages/app/src/templates/research-templates.ts` 注册进"打开示例"目录（`packages/app/src/ui/examples/open-example-catalog.ts`）；settings 扩展 `customStyles` 持久化
-- **阶段 4**：Windows 桌面打包验证——本地 `npm run build:desktop`，实测 NSIS/MSI 安装与 LaTeX PDF 导出
+- **阶段 4**：Windows 桌面打包验证——首次打包验收清单见 `research/STATUS.md` §阶段 4（Rust 编译、桌面安装、用户配置隔离、文件关联、更新器实际运行验证）
 - **阶段 5**：上游同步机制——`git fetch upstream` → merge `upstream/master` → 按"接线点清单"核对冲突 → 全量回归
 - **阶段 6（发布前）**：安全检查——执行 6.1 清单
 
@@ -166,6 +166,41 @@ npx vitest run --maxWorkers=2
 3. Windows typecheck / lint:prod 兼容性问题及已验证的替代命令见第 3 节；按决策**暂不修改上游检查脚本**。
 4. 4 项运行时依赖漏洞列为正式发布前安全检查事项（见 6.1），当前不升级依赖。
 
+### 2026-12-07 阶段 1：应用身份与更新器剥离（完成）
+
+**决策**（用户确认）：应用名 `Zhaoning TikZ Editor`；更新器彻底禁用。
+
+**改动清单**：
+1. 桌面配置（`apps/desktop/src-tauri/`）：
+   - `tauri.conf.json`：productName / identifier（`com.zhaoning.tikzeditor`）/ 窗口 title / 文件关联 identifier（`com.zhaoning.tikzeditor.tikz`）/ `createUpdaterArtifacts: false` / **删除 plugins.updater 块**（上游 pubkey + tikz.dev endpoint 移除）
+   - `tauri.windows.conf.json`、`tauri.macos.conf.json`：窗口 title
+   - `tauri.portable.conf.json`：identifier → `com.zhaoning.tikzeditor.portable`
+   - `tauri.e2e.conf.json`：identifier → `com.zhaoning.tikzeditor.e2e`
+   - `capabilities/desktop.json`：移除 `updater:default` 权限
+2. Rust（`src-tauri/src/`）：`portable.rs` PORTABLE_IDENTIFIER；`lib.rs` e2e 断言 + APP_DISPLAY_NAME/APP_AUTHOR("zhaoning")/APP_WEBSITE(fork GitHub) + user_agent + portable 对话框标题；`assistant.rs` MCP title；`presentation.rs` 屏幕保持唤醒名。**Rust 插件注册与 Cargo 依赖保留未动**（减少上游冲突面）
+3. 前端平台层（`apps/desktop/src/platform/`）：`adapter.ts` 导出 `UPDATER_ENABLED: boolean = false`，updates API 条件注册（菜单"检查更新"、设置面板"自动检查"开关随 API 缺失自动隐藏，已验证 hook 的 `available` 探测逻辑）；`bridge.ts` portable 下载 URL → fork 仓库；`native-menu.ts` APP_DISPLAY_NAME
+4. 共享 UI（`packages/app/src/`）：AboutModal（标题/作者/网站）、App.tsx（窗口标题三元、通知、冲突提示）、Toolbar、UpdateModal、FileConflictModal、default-menu About 项、Acknowledgements 隐私链接 → fork GitHub
+5. web 壳：`apps/web/index.html` title → `Zhaoning TikZ Editor Web`
+6. 发布配置：`.signpath/artifact-configuration.xml` product-name/subject/author 同步；`test/signpath-config.spec.ts` 断言同步
+7. 测试适配（可逆设计）：`desktop-shell.spec.ts` 新增"updates API 未注册"断言测试；3 个更新转发测试移入 `describeWhenUpdaterEnabled` 条件块（`UPDATER_ENABLED=true` 时自动恢复运行）；`bridge.spec.ts` portable URL 断言更新
+8. 根 `README.md`：顶部 fork 致谢段（保留原内容与 MIT）
+
+**验证结果**：tsc 主编译 exit 0；lint:prod（替代命令）exit 0；desktop mock 测试 22 passed / 3 skipped（updater 转发按设计跳过）；signpath spec 第一用例通过。
+**未执行**：`npm run build:desktop`（Rust 编译验证留待阶段 4 打包时进行）；Playwright e2e（阶段 2/4 再跑）。
+
+**新发现（记录）**：`test/signpath-config.spec.ts` 第二用例在 Windows 失败——`.github/actions/build-sign-windows/action.yml` 工作区为 CRLF（`git ls-files --eol`：i/lf w/crlf），spec 用 `\n` 正则切分匹配不到。属上游测试对行尾敏感 + autocrlf 的环境问题，非本次改动引起，上游 CI（Linux）不受影响。与 grammar 文件行尾现象同根因。
+
+**提交前补充决策（用户确认）**：
+1. **署名规则**：原作者 Dominik Peters 署名保留（AboutModal `Author: Dominik Peters` + Rust About 面板），`zhaoning (personal fork)` 以 Fork 字段标注为个人定制版维护者（AboutModal / lib.rs `APP_FORK_MAINTAINER`）；MIT 不变。
+2. **SignPath 隔离验证**：`.github/actions/build-sign-windows/action.yml` 全部签名步骤由 `signpath-enabled` 输入门控且默认 false；`release-desktop.yml` 的 `sign_windows` 输入默认 false；SignPath API token 为上游仓库 GitHub Secrets（fork 无凭据）→ 个人版无法误用上游签名服务。`.signpath/artifact-configuration.xml` 的 subject/author 已改为 fork 身份，仅在未来 fork 自建 SignPath 账户时使用。
+
+## 跨 AI 工具交接机制
+
+- `research/STATUS.md`：**状态快照**（阶段进度、工作区状态、Windows 环境事实、验证命令、硬性约束）——任何 AI 工具接手时首先读取并按需更新
+- `AGENTS.md`：末尾追加"Fork customization"段，指引新会话先读 STATUS.md，列明幽灵行尾文件、增量测试策略与硬性约束
+- 本文件（fork-notes.md）：**append-only 历史档案**，记录每个阶段的决策、改动清单、验证结果与问题；新阶段追加新小节，不重写旧记录
+- 交接约定：切换工具（如 Trae → Codex）时无需口头交接，STATUS.md 即为唯一权威入口；若 STATUS.md 与实际状态不符，以 `git status` / `git log` 实测为准并修正 STATUS.md
+
 ### 2026-12-07 阶段 0 收尾
 
 1. **全量测试中止**：`npx vitest run --maxWorkers=2` 运行约 25 分钟后经确认手动停止。中止前已完成的数百个 spec **全部通过、零失败**（覆盖 tex 排版/数学/语义/beamer/pgfplots oracle/export 等）。**全量测试未完成，不视为测试通过**；基线以"lint 干净 + tsc 编译通过 + 大样本针对性测试通过"记录。
@@ -180,5 +215,5 @@ npx vitest run --maxWorkers=2
 | 1 | coordinate guard Windows 路径 bug → `npm run typecheck` 失败 | 阻塞 typecheck 门禁 | 待用户确认后实施 1 行工具链修复（路径分隔符归一化）；在此之前 typecheck 以"tsc 编译通过、guard 误报"口径记录 |
 | 2 | package.json 脚本单引号 glob → lint:prod 等 script 在 Windows cmd 失配 | 开发体验；不影响代码质量 | **已决策**：记录替代命令（第 3 节），暂不修改上游脚本 |
 | 3 | jspdf 等 4 个运行时依赖漏洞 | web/desktop 产物安全性 | **已决策**：列为发布前安全检查（6.1），当前不升级 |
-| 4 | updater 指向原作者域名 | 发布行为正确性 | 阶段 1 剥离（已列入路线图） |
+| 4 | updater 指向原作者域名 | 发布行为正确性 | **已处理**（阶段 1）：updater 配置移除、API 条件注册、URL 改指 fork；重新启用见阶段 1 记录第 3/7 条 |
 | 5 | grammar 4 文件行尾幽灵修改（M 状态、无内容差异） | 基线整洁度 | **已决策**：保留原样，提交时自动归一化；不擅自恢复，不改 .gitattributes |

@@ -60,3 +60,25 @@ Set `TIKZ_PROFILE_VERBOSE=1` for verbose logging. Output `.cpuprofile` and `-rep
 # My approach to git
 
 I sometimes keep "dirty" files in the work tree, especially when they are draft changes, before committing them. Typically the request I make will not touch the same files. So you don't have to worry about changes already in the repo, and certainly there is no need to stop your work once you see such files, because the presence of these files is expected.
+
+# Fork customization (zhaoningtikz-editor)
+
+This working tree is the **zhaoningtikz-editor** personal fork of DominikPeters/tikz-editor
+(rebranded "Zhaoning TikZ Editor", identifier `com.zhaoning.tikzeditor`, upstream updater
+disabled). It keeps the upstream architecture and MIT license; Dominik Peters remains the
+author of the original work, `zhaoning` is the fork maintainer.
+
+- **Start every session by reading `research/STATUS.md`** — current phase, workspace state,
+  and Windows environment caveats. Full history and decisions live in `research/fork-notes.md`.
+- **Windows caveats**: several npm scripts (single-quoted globs) and the coordinate typing
+  guard fail on Windows; use the compatible verification commands in STATUS.md instead of
+  treating those failures as regressions. `core.autocrlf=true` produces zero-content
+  "phantom" diffs in generated grammar files — never commit or revert them.
+- **Testing is incremental by policy**: run targeted vitest files for the code you touched;
+  never default to the full suite, never run multiple build/test jobs in parallel (32GB RAM).
+- **Hard constraints**: no dependency upgrades (including `npm audit fix`), no commit/push
+  without explicit user approval, do not touch `.gitignore`, do not remove the stash, keep
+  the upstream attribution (see AboutModal.tsx and `lib.rs` About panel).
+- Four grammar files (`packages/lezer-*/src/grammar/tikz-parser*.ts`, `tex-parser*.ts`)
+  may show line-ending-only modifications; they are expected and must stay out of commits.
+

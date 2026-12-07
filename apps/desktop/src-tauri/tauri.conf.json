@@ -1,8 +1,8 @@
 {
   "$schema": "../../../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "TikZ Editor",
+  "productName": "Zhaoning TikZ Editor",
   "version": "1.3.0",
-  "identifier": "com.tikz.editor",
+  "identifier": "com.zhaoning.tikzeditor",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "TikZ Editor",
+        "title": "Zhaoning TikZ Editor",
         "width": 1350,
         "height": 850,
         "resizable": true,
@@ -48,7 +48,7 @@
         "rank": "Owner",
         "mimeType": "application/x-tikz",
         "exportedType": {
-          "identifier": "com.tikz.editor.tikz",
+          "identifier": "com.zhaoning.tikzeditor.tikz",
           "conformsTo": [
             "public.plain-text"
           ]
@@ -65,19 +65,11 @@
         "mimeType": "text/x-tex"
       }
     ],
-    "createUpdaterArtifacts": true,
+    "createUpdaterArtifacts": false,
     "linux": {
       "deb": {
         "depends": ["zenity"]
       }
-    }
-  },
-  "plugins": {
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFENkFBQzhGMzdCQ0U3RTUKUldUbDU3dzNqNnhxSGF5aDFFQ2NnNGtIZW1qRjNIM3hGM1pMTFh4d1YxMjQrcENsdmRYaXkxTWYK",
-      "endpoints": [
-        "https://tikz.dev/editor/latest.json"
-      ]
     }
   }
 }

@@ -5,8 +5,9 @@ import css from "./AboutModal.module.css";
 const appVersion: unknown = import.meta.env.TIKZ_EDITOR_VERSION;
 const APP_VERSION = typeof appVersion === "string" ? appVersion : "0.1.0";
 const APP_AUTHOR = "Dominik Peters";
+const APP_FORK_MAINTAINER = "zhaoning (personal fork)";
 const APP_LICENSE = "MIT";
-const APP_WEBSITE = "https://tikz.dev/editor/";
+const APP_WEBSITE = "https://github.com/zhey69743-hash/zhaoningtikz-editor";
 
 type AboutModalProps = {
   onClose: () => void;
@@ -36,7 +37,7 @@ export function AboutModal({ onClose }: AboutModalProps) {
           <img className={css.logo} src={appIcon} width={82} height={82} alt="" draggable={false} />
 
           <h2 id="about-title" className={css.title}>
-            <span className={css.titleStrong}>TikZ Editor</span>{" "}
+            <span className={css.titleStrong}>Zhaoning TikZ Editor</span>{" "}
             <span className={css.titleQualifier}>Web</span>
           </h2>
 
@@ -46,6 +47,10 @@ export function AboutModal({ onClose }: AboutModalProps) {
             <div className={css.metaRow}>
               <dt>Author:</dt>
               <dd>{APP_AUTHOR}</dd>
+            </div>
+            <div className={css.metaRow}>
+              <dt>Fork:</dt>
+              <dd>{APP_FORK_MAINTAINER}</dd>
             </div>
             <div className={css.metaRow}>
               <dt>License:</dt>

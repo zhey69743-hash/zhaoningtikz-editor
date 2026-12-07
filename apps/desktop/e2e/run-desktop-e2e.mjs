@@ -95,7 +95,7 @@ try {
   await waitForEditor(browser);
   if (provider === "embedded") {
     const identifier = await browser.execute(() => window.__TAURI_INTERNALS__.invoke("plugin:app|identifier"));
-    assert.equal(identifier, "com.tikz.editor.e2e", `Use ${buildCommand} to build an isolated test app.`);
+    assert.equal(identifier, "com.zhaoning.tikzeditor.e2e", `Use ${buildCommand} to build an isolated test app.`);
     if (backgroundMac) await expectBackgroundWindow(browser);
     // WKWebView reuses the app's profile between runs.
     await resetTestProfileStorage(browser);

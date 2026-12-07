@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { APP_MENU_COMMAND_IDS, type AppMenuCommandId } from "@tikz-editor/app/app-menu";
 import { createDesktopPlatformAdapter } from "../src/platform/desktop-platform";
+import { UPDATER_ENABLED } from "../src/platform/adapter";
 import type { DesktopBridge } from "../src/platform/bridge";
+
+// Fork: update forwarding requires the fork updater to be re-enabled; see
+// research/fork-notes.md. The suite below stays in place for that day.
+const describeWhenUpdaterEnabled = UPDATER_ENABLED ? describe : describe.skip;
 
 function makeMockBridge() {
   const opened = {
@@ -366,65 +371,71 @@ describe("desktop shell flows", () => {
     expect(appMenuCommand).toBeNull();
   });
 
-  it("exposes update checks through the desktop platform", async () => {
+  it("keeps update APIs unregistered while the fork updater is disabled", async () => {
     const mock = makeMockBridge();
     const platform = createDesktopPlatformAdapter({
       storage: { getItem: () => null, setItem: () => undefined },
       bridge: mock.bridge
     });
 
-    const update = await platform.updates?.checkForUpdate();
-    expect(update).toEqual({
-      version: "0.2.0",
-      currentVersion: "0.1.0",
-      date: "2026-05-08T12:00:00Z",
-      body: "Update notes"
-    });
+    if (UPDATER_ENABLED) {
+      const update = await platform.updates?.checkForUpdate();
+      expect(update).toEqual({
+        version: "0.2.0",
+        currentVersion: "0.1.0",
+        date: "2026-05-08T12:00:00Z",
+        body: "Update notes"
+      });
+      return;
+    }
+    expect(platform.updates).toBeUndefined();
   });
 
-  it("forwards update install progress and relaunches", async () => {
-    const mock = makeMockBridge();
-    const platform = createDesktopPlatformAdapter({
-      storage: { getItem: () => null, setItem: () => undefined },
-      bridge: mock.bridge
+  describeWhenUpdaterEnabled("desktop updater forwarding", () => {
+    it("forwards update install progress and relaunches", async () => {
+      const mock = makeMockBridge();
+      const platform = createDesktopPlatformAdapter({
+        storage: { getItem: () => null, setItem: () => undefined },
+        bridge: mock.bridge
+      });
+
+      const progress: unknown[] = [];
+      await platform.updates?.installUpdate?.((event) => {
+        progress.push(event);
+      });
+      await platform.updates?.relaunch?.();
+
+      expect(progress).toEqual([
+        { type: "started", contentLength: 100 },
+        { type: "progress", chunkLength: 40 },
+        { type: "progress", chunkLength: 60 },
+        { type: "finished" }
+      ]);
+      expect(mock.updateProgressEvents).toEqual(["done"]);
+      expect(mock.getRelaunchCalls()).toBe(1);
     });
 
-    const progress: unknown[] = [];
-    await platform.updates?.installUpdate?.((event) => {
-      progress.push(event);
-    });
-    await platform.updates?.relaunch?.();
+    it("reports update install failures", async () => {
+      const mock = makeMockBridge();
+      mock.setUpdateInstallShouldFail(true);
+      const platform = createDesktopPlatformAdapter({
+        storage: { getItem: () => null, setItem: () => undefined },
+        bridge: mock.bridge
+      });
 
-    expect(progress).toEqual([
-      { type: "started", contentLength: 100 },
-      { type: "progress", chunkLength: 40 },
-      { type: "progress", chunkLength: 60 },
-      { type: "finished" }
-    ]);
-    expect(mock.updateProgressEvents).toEqual(["done"]);
-    expect(mock.getRelaunchCalls()).toBe(1);
-  });
-
-  it("reports update install failures", async () => {
-    const mock = makeMockBridge();
-    mock.setUpdateInstallShouldFail(true);
-    const platform = createDesktopPlatformAdapter({
-      storage: { getItem: () => null, setItem: () => undefined },
-      bridge: mock.bridge
+      await expect(platform.updates?.installUpdate?.(() => undefined)).rejects.toThrow("download failed");
     });
 
-    await expect(platform.updates?.installUpdate?.(() => undefined)).rejects.toThrow("download failed");
-  });
+    it("returns null when no update is available", async () => {
+      const mock = makeMockBridge();
+      mock.setUpdateAvailable(false);
+      const platform = createDesktopPlatformAdapter({
+        storage: { getItem: () => null, setItem: () => undefined },
+        bridge: mock.bridge
+      });
 
-  it("returns null when no update is available", async () => {
-    const mock = makeMockBridge();
-    mock.setUpdateAvailable(false);
-    const platform = createDesktopPlatformAdapter({
-      storage: { getItem: () => null, setItem: () => undefined },
-      bridge: mock.bridge
+      await expect(platform.updates?.checkForUpdate()).resolves.toBeNull();
     });
-
-    await expect(platform.updates?.checkForUpdate()).resolves.toBeNull();
   });
 
   it("routes rust-owned context menu command events to app commands", async () => {

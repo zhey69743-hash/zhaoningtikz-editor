@@ -22,7 +22,7 @@ export function FileConflictModal({
       <Modal.Header title="File Changed on Disk" titleId="file-conflict-title" />
       <Modal.Body>
         <p className={css.message} data-select="text">
-          The file for &quot;{documentTitle}&quot; changed outside TikZ Editor.
+          The file for &quot;{documentTitle}&quot; changed outside Zhaoning TikZ Editor.
         </p>
       </Modal.Body>
       <Modal.Footer>

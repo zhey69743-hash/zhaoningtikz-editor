@@ -11,11 +11,11 @@ describe("SignPath product metadata restrictions", () => {
     const peFiles = [...xml.matchAll(/<pe-file\s[^>]*>/g)].map(([element]) => element);
     expect(peFiles).toHaveLength(2);
     for (const element of peFiles) {
-      expect(element).toContain('product-name="TikZ Editor"');
+      expect(element).toContain('product-name="Zhaoning TikZ Editor"');
       expect(element).toContain('product-version="${version}"');
     }
-    expect(xml).toContain('subject="TikZ Editor"');
-    expect(xml).toContain('author="tikz"');
+    expect(xml).toContain('subject="Zhaoning TikZ Editor"');
+    expect(xml).toContain('author="zhaoning"');
   });
 
   it("passes the validated build version to every signing request, without hardcoding it", () => {

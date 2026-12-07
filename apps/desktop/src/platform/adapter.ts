@@ -22,6 +22,11 @@ export type DesktopPlatformEnvironment = {
   bridge?: DesktopBridge;
 };
 
+// Fork: the upstream updater (endpoints at tikz.dev) was removed in phase 1;
+// see research/fork-notes.md. Flip to true and add a fork-owned endpoint plus
+// signing key in src-tauri/tauri.conf.json to re-enable update checks.
+export const UPDATER_ENABLED: boolean = false;
+
 type BrowserLikeGlobal = typeof globalThis & {
   __TIKZ_EDITOR_DESKTOP_PLATFORM_ENV__?: DesktopPlatformEnvironment;
   __TIKZ_EDITOR_DESKTOP_TEST_API__?: {
@@ -327,7 +332,7 @@ export function createDesktopPlatformAdapter(env: DesktopPlatformEnvironment = {
       // Windows draws its own title bar, with the document tabs in it.
       ...(isWindowsDesktop() ? { frame: createWindowFrame() } : {}),
       setDocumentState: ({ title, dirty }) => {
-        const baseTitle = title ?? "TikZ Editor";
+        const baseTitle = title ?? "Zhaoning TikZ Editor";
         const fullTitle = dirty ? `• ${baseTitle}` : baseTitle;
         void getBridge().setWindowTitle(fullTitle);
       },
@@ -676,39 +681,41 @@ export function createDesktopPlatformAdapter(env: DesktopPlatformEnvironment = {
         };
       }
     },
-    updates: {
-      getAutomaticUpdateChecks: async () => await getBridge().getAutomaticUpdateChecks?.() ?? true,
-      resetAutomaticUpdateChecks: async () => {
-        const reset = getBridge().resetAutomaticUpdateChecks;
-        if (!reset) throw new Error("Update preferences are unavailable.");
-        return await reset();
-      },
-      setAutomaticUpdateChecks: async (enabled) => {
-        const setter = getBridge().setAutomaticUpdateChecks;
-        if (!setter) throw new Error("Update preferences are unavailable.");
-        await setter(enabled);
-      },
-      checkForUpdate: async () => {
-        const checkForUpdate = getBridge().checkForUpdate;
-        if (!checkForUpdate) {
-          return null;
+    ...(UPDATER_ENABLED ? {
+      updates: {
+        getAutomaticUpdateChecks: async () => await getBridge().getAutomaticUpdateChecks?.() ?? true,
+        resetAutomaticUpdateChecks: async () => {
+          const reset = getBridge().resetAutomaticUpdateChecks;
+          if (!reset) throw new Error("Update preferences are unavailable.");
+          return await reset();
+        },
+        setAutomaticUpdateChecks: async (enabled) => {
+          const setter = getBridge().setAutomaticUpdateChecks;
+          if (!setter) throw new Error("Update preferences are unavailable.");
+          await setter(enabled);
+        },
+        checkForUpdate: async () => {
+          const checkForUpdate = getBridge().checkForUpdate;
+          if (!checkForUpdate) {
+            return null;
+          }
+          return await checkForUpdate();
+        },
+        installUpdate: async (onProgress) => {
+          const installUpdate = getBridge().installUpdate;
+          if (!installUpdate) {
+            throw new Error("Desktop updater is unavailable.");
+          }
+          await installUpdate(onProgress);
+        },
+        relaunch: async () => {
+          const relaunch = getBridge().relaunch;
+          if (!relaunch) {
+            throw new Error("Desktop relaunch is unavailable.");
+          }
+          await relaunch();
         }
-        return await checkForUpdate();
-      },
-      installUpdate: async (onProgress) => {
-        const installUpdate = getBridge().installUpdate;
-        if (!installUpdate) {
-          throw new Error("Desktop updater is unavailable.");
-        }
-        await installUpdate(onProgress);
-      },
-      relaunch: async () => {
-        const relaunch = getBridge().relaunch;
-        if (!relaunch) {
-          throw new Error("Desktop relaunch is unavailable.");
-        }
-        await relaunch();
       }
-    }
+    } : {})
   };
 }

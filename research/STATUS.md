@@ -6,10 +6,10 @@
 
 ## 快照信息
 
-- 更新时间：2026-12-07（阶段 2 收尾，用户认可后提交）
+- 更新时间：2026-12-07（阶段 3 桌面构建与安装验证完成）
 - 分支：`research`（origin = zhey69743-hash/zhaoningtikz-editor；upstream = DominikPeters/tikz-editor）
 - 基准：上游 master `208bf5dd`，版本 1.3.0
-- 已提交：`17d9603d`（阶段 0）、`be982420`（阶段 1）、阶段 2（本次提交）
+- 已提交：`17d9603d`（阶段 0）、`be982420`（阶段 1）、`01536090`（阶段 2）
 - 未推送（用户要求：不擅自推送）
 
 ## 当前进度
@@ -19,17 +19,19 @@
 | 0 | 基线固化（检查、文档、审计） | 完成，已提交 |
 | 1 | 应用身份（Zhaoning TikZ Editor / com.zhaoning.tikzeditor）+ 更新器禁用 | 完成，已提交 |
 | 2 | 简体中文界面（自建 i18n，settings 加 language） | 完成，已提交；范围冻结，遗留项见 fork-notes §阶段 2 后续优化清单 |
-| 3 | **Windows 桌面构建与安装验证**（下一阶段优先） | 未开始（验收清单见本文 §阶段 4 首次桌面打包验收清单） |
+| 3 | Windows 桌面构建与安装验证 | 完成（验收结果见本文 §阶段 3 验收结果）；lib.rs 修复在工作区待提交 |
 | 4 | 科研绘图模板与默认样式 | 顺延，未开始 |
 | 5 | 上游同步机制 | 顺延，未开始 |
 
 > 路线图调整（用户指示）：阶段 2 后优先做 Windows 桌面端构建与安装验证（原阶段 4），原阶段 3 模板与阶段 5 上游同步顺延。实用优先、适度开发，不追求过度完善。
 
-## 工作区状态（阶段 2 后）
+## 工作区状态（阶段 3 后）
 
-- 已修改（阶段 2 实质改动，17 个源文件 + 1 个测试）：`packages/app/src/settings/{types,storage}.ts`、`packages/app/src/ui/`（App、AppMenuBar、SettingsModal、Toolbar、ToolbarToolPopup、CanvasContextMenu、dock-panel-menus、Modal、SvgExportModal、PngExportModal、OpenExampleModal、inspector-panel/InspectorPanel）、`packages/app/src/presentation/`（NewSlideButton、PresentationToolbar）、`packages/app/src/context-menu/canvas-context-menu.ts`、`test/web/settings-storage.spec.ts`
-- 新增：`packages/app/src/i18n/`（types / detect / translate / zh / menu / t / use-t / index）+ `test/web/i18n.spec.ts`
-- 阶段 1 的桌面/Rust/README 改动已在 `be982420` 提交
+- **待提交（阶段 3 实质修复，1 文件）**：`apps/desktop/src-tauri/src/lib.rs` —— 移除 `tauri_plugin_updater::init()` 注册行（修复安装后启动 panic，见 §阶段 3 验收结果）
+- 文档更新：本文件 + `research/fork-notes.md` 阶段 3 记录
+- **产物（已保存至 `artifacts/desktop/`，gitignored）**：`Zhaoning TikZ Editor_1.3.0_x64-setup.exe`（14.2 MB 安装包）、`ZhaoningTikZEditor-1.3.0-portable.exe`（27.6 MB 便携版）
+- 已安装：`%LOCALAPPDATA%\Zhaoning TikZ Editor\`（卸载→重装已验证，供日常使用）
+- 阶段 1/2 全部改动已提交（`be982420` / `01536090`）
 - **已知幽灵差异（勿提交、勿恢复）**：`packages/lezer-tex/src/grammar/tex-parser{,.terms}.ts`、`packages/lezer-tikz/src/grammar/tikz-parser{,.terms}.ts`，以及 `packages/app/src/ui/examples/generated-chart-kind-previews.ts`、`generated-open-example-previews.ts` —— 均为纯 autocrlf 行尾状态，`git diff --numstat` 零内容差异（后者在阶段 2 测试运行后出现，同类成因）
 - stash：`stash@{0}` 为 GitHub Desktop 空 stash，保留不动
 
@@ -74,14 +76,39 @@ npm run dev:web                                                                 
 - 不删除工作区已有修改与 stash
 - pgfplots 实现源不得读取（AGENTS.md 许可约束）；PGF 语义以 `pgf-docs`/`pgf-src` 为准，不臆测
 
-## 阶段 4 首次桌面打包验收清单
+## 阶段 3 验收结果（2026-12-07，全部实测）
 
-1. `npm run build:desktop` Rust 编译成功（阶段 1 修改后首次验证）
-2. NSIS 安装包实际安装/卸载，开始菜单与文件名显示 `Zhaoning TikZ Editor`
-3. 用户配置隔离：新 identifier 下 localStorage/存储不与上游安装版互相污染；portable 版数据目录 `tikz-editor-data` 正常
-4. `.tikz` 文件关联注册且双击打开正确
-5. 更新器实际运行验证：设置面板无"自动检查更新"项、菜单无"检查更新"、启动无网络请求发往 `tikz.dev`
-6. portable exe 运行正常（下载 URL 指向 fork 仓库仅在未来启用 updater 时有意义）
+| 验收项 | 结果 | 证据 |
+|---|---|---|
+| Rust 编译 + NSIS 打包 | ✅ | `npm run build:desktop` exit 0；产物 14.2 MB 安装包 |
+| NSIS 安装 / 开始菜单 / 文件名 | ✅ | 安装目录、快捷方式、卸载注册表均为 `Zhaoning TikZ Editor` |
+| 卸载 | ✅ | 静默卸载后安装目录/快捷方式/卸载注册表项清除；**用户配置保留**；重装恢复正常 |
+| 配置隔离 | ✅ | `%APPDATA%\com.zhaoning.tikzeditor\` 独立创建（recent-files.json 等）；与上游 `com.tikz.editor` 完全分离（本机无上游安装，未受影响） |
+| .tikz 文件关联 + 双击打开 | ✅ | 注册表 `TikZ Source` → 本版 exe；双击后 single-instance 转发正常、文件进入 recent-files 并显示为选中标签页 |
+| 更新器禁用 | ✅ | 文件菜单无"检查更新"；设置面板无"自动检查更新"；运行进程**零 TCP 连接**（无 tikz.dev 请求） |
+| 中文界面（附加） | ✅ | UIA 实测：菜单栏/工具栏/dock 面板/设置面板全中文；界面语言=简体中文（系统探测生效）；Windows 桌面字号默认 12px 生效 |
+| portable exe | ⚠️ 构建成功，运行验证待手动 | 构建 exit 0；验证命令被审批器拦截（技术错误），手动步骤见下 |
+
+**重要修复（阶段 1 遗留 bug）**：安装后启动即 panic 101 `PluginInitialization("updater", "invalid type: null, expected struct Config")`——阶段 1 删除了 tauri.conf.json 的 `plugins.updater` 配置块但 lib.rs 仍注册插件。修复：删除 `lib.rs` 中 `tauri_plugin_updater::init()` 注册行（Cargo 依赖保留）。mock 测试无法覆盖真实 Rust 插件初始化，此项只有实际运行才能暴露。
+
+**portable 手动验证步骤**（审批器拦截自动验证）：
+1. 新建独立文件夹（如 `桌面\TikZPortable`），复制 `artifacts\desktop\ZhaoningTikZEditor-1.3.0-portable.exe` 进去
+2. 双击运行，预期正常启动、中文界面
+3. 预期 exe 旁自动生成 `tikz-editor-data` 便携数据目录
+
+**本阶段环境经验（后续构建必读）**：
+- Rust 工具链：官方源过慢，经 `RUSTUP_DIST_SERVER`/`RUSTUP_UPDATE_ROOT` 指向 **rsproxy.cn** 进程级环境变量完成安装（stable-msvc 1.100.1）；未改全局配置
+- cargo 拉取：走系统代理 `HTTP(S)_PROXY=http://127.0.0.1:7896` + `CARGO_NET_GIT_FETCH_WITH_CLI=true`（git 依赖 fetch 必须）；全部进程级设置
+- **Tauri 构建必须沙箱外执行**：需写 `%LOCALAPPDATA%\tauri`（资源下载/缓存），沙箱内必然失败
+- **shell 进程树清理会杀掉 Start-Process 启动的应用**：验证桌面应用须用 `Invoke-CimMethod Win32_Process.Create`（WMI）启动以脱离进程树；此前误判为"应用自动退出"
+- Computer Use 操作本应用：先 UIA 观察（截图易超时），菜单用同 Exec 内 observe→click；设置面板快捷键 `Ctrl+,` 最可靠
+- 自动审批器存在偶发解析失败（`invalid character 'è'`），与命令内容无关；被拦时提供手动步骤，不绕过
+
+## 遗留事项（阶段 3 收尾，用户确认）
+
+- **便携版运行未验证**：构建成功但运行验证由用户后续手动完成（步骤见上）；`tikz-editor-data` 数据目录行为待确认
+- **已知安全问题（未处理，发布前必办）**：fork-notes §6.1 记录的 4 项运行时依赖漏洞——jspdf（critical，PDF 导出）、pdfjs-dist（high）、svgo（high）、mathlive（moderate）；按约束当前不升级，正式发布前评估并补针对性回归
+- 阶段 3 后暂停开发，后续按实际使用需求增量优化；不自动进入阶段 4
 
 ## 上游同步提醒
 

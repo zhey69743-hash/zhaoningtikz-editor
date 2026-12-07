@@ -244,6 +244,18 @@ npx vitest run --maxWorkers=2
 3. **提交**：仅提交 `research/fork-notes.md`；4 个 grammar 行尾幽灵文件（零内容差异）与任何自动生成文件不混入本次提交。
 4. **模式确立**：阶段 0 结束，转入轻量化增量开发——按实际修改功能执行针对性测试，不默认全量。
 
+### 2026-12-07 阶段 3：Windows 桌面端构建与安装验证（完成）
+
+**构建**：Rust stable-msvc 1.100.1 经 rsproxy.cn 镜像安装（进程级环境变量，未改全局）；`npm run build:desktop` 沙箱外执行成功（Tauri 需写 `%LOCALAPPDATA%\tauri`）；cargo 走系统代理 + `CARGO_NET_GIT_FETCH_WITH_CLI=true`。产物：NSIS 安装包 14.2 MB + portable exe 27.6 MB，均已保存至 `artifacts/desktop/`。
+
+**重要 bug 修复（阶段 1 遗留）**：安装后启动即 panic 101——`PluginInitialization("updater", "invalid type: null, expected struct Config")`。根因：阶段 1 删除 tauri.conf.json 的 `plugins.updater` 配置块，但 lib.rs 仍注册 `tauri_plugin_updater` 插件，初始化时反序列化 null 配置失败。修复：删除 lib.rs 的插件注册行（Cargo 依赖保留，减少上游冲突面）。**教训：mock 测试覆盖不了真实 Rust 插件初始化，更新器禁用必须实际运行验证。**
+
+**验收结果**（详见 STATUS.md §阶段 3 验收结果）：构建/安装/卸载/配置隔离/文件关联双击/更新器禁用/中文界面全部实测通过。卸载后用户配置保留、重装正常；本机无上游安装，卸载未影响其他软件；卸载后已重装个人版供日常使用。portable 运行验证因审批器拦截改为手动步骤（STATUS.md 有说明），待用户确认。
+
+**环境经验**（已写入 STATUS.md，后续构建必读）：rsproxy 镜像、代理设置、沙箱外构建、WMI 启动应用避免 shell 进程树清理、Computer Use 用 UIA+Ctrl+, 快捷键。
+
+**待提交**：lib.rs 修复 + 本文档/STATUS.md（提交信息由用户指定，不擅自提交）。
+
 ## 附：未决基线问题
 
 | # | 问题 | 影响面 | 状态与建议 |

@@ -70,11 +70,16 @@ author of the original work, `zhaoning` is the fork maintainer.
 
 - **Start every session by reading `research/STATUS.md`** — current phase, workspace state,
   and Windows environment caveats. Full history and decisions live in `research/fork-notes.md`.
-- **Current phase (2026-12-07)**: personal daily-use baseline tagged `research-v0.1.0`. Work
-  only from real user needs with minimal incremental changes; do not proactively add features
-  or expand scope. Follow-ups (NSIS migration quoting bug, residual branding text, dependency
-  security, etc.) are listed in `research/STATUS.md` §后续待办（暂不修复） and stay unfixed
-  unless the user asks.
+- **Current phase (2026-12-07)**: personal daily-use baseline tagged `research-v0.1.1`
+  (version 1.3.1; `research-v0.1.0` is kept as the previous baseline). Work only from real
+  user needs with minimal incremental changes; do not proactively add features or expand
+  scope. Remaining follow-ups (dependency security, Windows coordinate guard, optional NSIS
+  update page, portable runtime) are listed in `research/STATUS.md` §后续待办（暂不修复） and
+  stay unfixed unless the user asks.
+- **NSIS migration caveat**: installers built before 1.3.1 wrote a quoted `InstallLocation`
+  registry value; `windows/installer.nsi` now strips outer quotes and verifies the legacy
+  uninstaller removed the old executable before deleting shortcuts/uninstall keys. Keep that
+  behavior when editing the NSIS template.
 - **Windows caveats**: several npm scripts (single-quoted globs) and the coordinate typing
   guard fail on Windows; use the compatible verification commands in STATUS.md instead of
   treating those failures as regressions. `core.autocrlf=true` produces zero-content

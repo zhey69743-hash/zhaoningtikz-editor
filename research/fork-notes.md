@@ -333,6 +333,41 @@ npx vitest run --maxWorkers=2
 
 **范围约束**：未改像素尺寸计算（仍 `ceil(viewBox × dpi/72)`）、Auto 模式、外围留白、透明背景、图形渲染逻辑；未引入新依赖（纯手写 CRC32/chunk）；未全量测试；未提交、未打包。
 
+### 2026-12-07 阶段 4.3 收尾：版本 1.3.1、安装迁移与真实导出验收（完成）
+
+**提交**（分支 `research`，均已推送）：
+- `33abf78e fix: write PNG pHYs DPI metadata on export`（代码、测试、阶段 4.3 文档）
+- `c99b9f28 fix: migrate legacy install without quoted registry path and update branding text`
+- `b7bee968 chore: bump version to 1.3.1`
+- 本轮文档收尾提交见 `research-v0.1.1` 标签；旧标签 `research-v0.1.0` 保留不动。
+
+**版本 1.3.1 范围**：11 个 workspace `package.json`、`package-lock.json`（含内部依赖引用）、桌面/iPad `tauri.conf.json`、`Cargo.toml`、`Cargo.lock`、iOS `project.yml` / `Info.plist`。未升级任何第三方依赖。
+
+**NSIS 旧名迁移（根因确认 + 修复 + 实测）**：
+- 复现：先静默安装旧名 `Zhaoning TikZ Editor_1.3.0_x64-setup.exe`，其卸载键 `InstallLocation` 实测为带外层引号的 `"C:\Users\yuzhe\AppData\Local\Zhaoning TikZ Editor"`。原迁移代码直接拼 `"$R8\uninstall.exe"`，`IfFileExists` 必然失败，与阶段 4.2 观察到"安装器内未生效"一致。
+- 修复：读取后剥离首尾引号（`StrCpy` 取首字符 + `StrLen`/`IntOp` 去尾字符）；`ExecWait '"$R8\uninstall.exe" /S _?=$R8'` 保持 `_?=` 末位无引号；卸载后检查 `$R8\tikz-editor.exe` 是否消失，仅成功时删除旧快捷方式、卸载键、残留 `uninstall.exe`，失败仅记录、保留现场供手动处理，不删除用户数据。
+- 实测：旧名安装在位时静默安装 1.3.1，旧目录/exe/桌面与开始菜单快捷方式/卸载键全部清除；新名目录/快捷方式/卸载键完整；`recent-files.json` 5 条与备份一致；界面仍为中文，LevelDB 中 `language=zh`、`uiFontSizePx=14`、`workspaceVersion=4`、`autoPaddingPt` 键存在。
+
+**残余品牌文字**：`apps/desktop/index.html` 标题、`scripts/portable-README.txt`（名称 + 手动更新说明）、`windows/update-checks.nsh` / `.wxs` 的自动更新文案均改为 `Zh TikZ Editor`。NSIS 自动更新勾选页仍显示（updater 已禁用），跳过该页留作待办。
+
+**构建**（沙箱外执行；先 `--bundles nsis`，后 portable，串行）：
+- `npm run tauri:build -w @tikz-editor/desktop -- --bundles nsis` → `Zh TikZ Editor_1.3.1_x64-setup.exe`（15,214,224 B，SHA256 `44B6E6A08B7D82CF07B301ACAB24928E156CE76B5CC673C68E288726EA1F014E`）
+- `npm run tauri:build:portable -w @tikz-editor/desktop` → `ZhTikZEditor-1.3.1-portable.exe`（29,215,744 B，SHA256 `0B22EEC26DFA2DEAFFEEB6A824EC89C53C31B008B2FF70F526A754AA0F42DD03`）
+- 安装前备份 1.3.0 产物到 `artifacts/desktop/backup-v1.3.0/`；更早 `backup-v4.1-old-name/` 保留。
+- 用户配置备份 `artifacts/backup/2026-12-07-pre-1.3.1/`（377 文件）。
+
+**真实 WebView2 导出验收（安装后的 v1.3.1）**：从菜单"导出 → PNG..."打开对话框，UIA 将 DPI 设为 600（预览显示 5036×1597 px、600 DPI），经原生保存对话框保存 `artifacts/desktop/app-export-600dpi.png`（196,879 B，SHA256 `CF554FEFD3CFFABD36F8DA410CBBDA1C66945167A8FBE3F2E73D5B8D235ED2CA`）。读回：5036×1597 px；`pHYs` 位于 IHDR 之后、长度 9、ppmX=ppmY=23622、unit=1；CRC 计算值 `0x14944341` 与文件存储一致；System.Drawing `HorizontalResolution`/`VerticalResolution` = 599.9988 DPI；物理尺寸 21.32×6.76 cm，与源图 604.3×191.6 pt（21.32×6.76 cm）一致。
+
+**UIA 环境经验**：中文输入法下 `SendKeys` 会把数字/点号转成全角，保存对话框文件名必须用剪贴板粘贴完整路径；文件名 Pane（AutomationId 1001）不支持 `ValuePattern`，需先鼠标点击再 `Ctrl+A`/`Ctrl+V`。
+
+**明确未验证（不得视为通过）**：
+- Word 中实际插图效果（用户人工验收）；
+- 1.3.1 便携版运行与 `tikz-editor-data` 行为；
+- MSI 构建与文案；
+- 全量测试、完整 `npm run typecheck`（Windows guard 已知问题未修）。
+
+**Git/工作区**：只提交源码、测试与三份交接文档；`.trae/`、`artifacts/` 未提交；stash 保留；未升级依赖、未重构无关代码、未增加功能。
+
 ## 附：未决基线问题
 
 | # | 问题 | 影响面 | 状态与建议 |

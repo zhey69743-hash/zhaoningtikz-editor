@@ -279,7 +279,7 @@ npx vitest run --maxWorkers=2
 
 **收尾**：用户确认后提交（`feat: configurable auto figure-bounds padding defaulting to 3pt`）、推送 research、生成新版安装包；不开发模板库等无关功能。
 
-### 2026-12-07 阶段 4.2：应用更名 Zh TikZ Editor + 个人专属图标（完成，待打包）
+### 2026-12-07 阶段 4.2：应用更名 Zh TikZ Editor + 个人专属图标（完成，已打包验收）
 
 **决策**（用户）：应用显示名由 `Zhaoning TikZ Editor` 统一改为 `Zh TikZ Editor`；identifier（`com.zhaoning.tikzeditor`）、GitHub 仓库名、配置目录、版本号（1.3.0）均不变；保留原作者署名与 MIT。
 
@@ -300,6 +300,20 @@ npx vitest run --maxWorkers=2
 **下次打包验收项**：安装包/开始菜单/快捷方式/窗口标题为 `Zh TikZ Editor`；旧名安装被静默移除（无重复安装/快捷方式）；配置与最近文件保留；图标在快捷方式/任务栏/窗口/安装包显示一致；便携版需重新构建（当前 artifacts 内为旧名旧版）。
 
 **范围约束**：未改 identifier/仓库/配置目录/版本号；未升级依赖；未全量测试；未重新打包；未改其他业务功能。
+
+**收尾（2026-12-07）**：
+- 提交 `46372de3 feat: rename to Zh TikZ Editor and replace app icons`（34 文件）并推送 origin/research（`5dfeffa0..46372de3`）。提交前排除了 6 个纯行尾幽灵文件与 `artifacts/`。
+- 构建：NSIS `Zh TikZ Editor_1.3.0_x64-setup.exe`（15,162,324 B）与便携版 `ZhTikZEditor-1.3.0-portable.exe`（29,215,232 B），文件版本信息 product/description 均为 `Zh TikZ Editor` 1.3.0；已复制到 `artifacts/desktop/`。上一版（旧名）setup/msi/portable 归档到 `artifacts/desktop/backup-v4.1-old-name/` 作为回退备份。
+- 迁移前备份用户配置到 `artifacts/backup/2026-12-07-pre-rename/`（`%APPDATA%\com.zhaoning.tikzeditor`、`%LOCALAPPDATA%\com.zhaoning.tikzeditor`、旧快捷方式）。
+- 安装实测：新版目录/开始菜单+桌面快捷方式/卸载键均正确创建为 `Zh TikZ Editor`；**但安装器内的旧名迁移未生效**——旧 `%LOCALAPPDATA%\Zhaoning TikZ Editor` 目录、exe、快捷方式、卸载键全部残留。根因：`installer.nsi` 中 `ExecWait '"$R8\uninstall.exe" /S _?=$R8'` 的 `_?=` 参数未加引号，旧路径含空格被截断为 `...\Zhaoning`，卸载器未按预期执行；且未校验退出码，静默失败被忽略。手动执行 `uninstall.exe /S _?="...\Zhaoning TikZ Editor"`（带引号）后旧名残留全部清除，证明旧卸载器本身可用，且未触碰 `%APPDATA%\com.zhaoning.tikzeditor`。
+- 安装后验证：Win32 MainWindowTitle = `Zh TikZ Editor`，进程路径 `%LOCALAPPDATA%\Zh TikZ Editor\tikz-editor.exe`；exe 图标为新个人图标（`ExtractAssociatedIcon`）；快捷方式指向新 exe、IconLocation `,0`（随 exe 图标）；窗口自定义标题栏左上角为新图标；任务栏无本应用固定项。
+- 配置保留：`recent-files.json` 与备份逐字节一致（4 条：3 个论文 `.tex` + `assoc-test.tikz`，文件均存在）；localStorage 设置保留（中文界面、`autoPaddingPt=3`、workspace v4 文档标签与画布正常恢复）。
+- About：Windows 桌面端无 About 入口（上游设计为 Web 端模态 + macOS 原生面板，`default-menu.ts` 中 SHOW_ABOUT 仅 `platforms:["web"]`）。源码层面已确认 AboutModal 名称 `Zh TikZ Editor Web` 与新图标 `app-icon-256.png`；macOS 原生面板使用 APP_DISPLAY_NAME 与 `icon.png`（新图标）。未为 Windows 新增 About 入口（避免超范围）。
+- 附带发现（未改代码，列入下次构建）：`apps/desktop/index.html` title 仍为 `TikZ Editor`（WebView2 文档标题；原生窗口标题正确）；`apps/desktop/scripts/portable-README.txt`、`windows/update-checks.*` 仍为旧品牌英文文案。下次构建需修复迁移引号问题：`ExecWait '"$R8\uninstall.exe" /S _?="$R8"'`，并在返回后 `Delete "$R8\uninstall.exe"` / `RMDir "$R8"`（失败只提示，不强制删用户数据）。
+- 本机另存更早的 `D:\TikZ Editor`（上游名、旧图标）独立安装及其桌面/开始菜单快捷方式，非本阶段迁移目标，按"不强制删除旧版"保留，待用户确认后手动卸载。
+- 未构建 MSI、未全量测试、未重复安装卸载、未增加其他功能；完成后暂停开发。
+
+**个人科研基准版（2026-12-07）**：阶段 4.2 收尾提交（含文档）打标签 `research-v0.1.0` 并推送；项目状态定为"个人日常使用阶段，按需迭代"。后续不主动增加功能、不扩大范围，只按实际科研绘图需求做增量、最小修改。待办（NSIS 迁移引号修复、残余品牌文字、依赖安全、coordinate guard、Windows About 入口、`D:\TikZ Editor` 旧安装）集中记录在 `research/STATUS.md` §后续待办（暂不修复）。本轮未改业务代码、未重新编译打包、未执行额外测试、未准备内测发布包；最新安装包/便携版、上一版备份、编译缓存均保留。
 
 ## 附：未决基线问题
 

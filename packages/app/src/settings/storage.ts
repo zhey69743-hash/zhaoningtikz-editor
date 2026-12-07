@@ -63,7 +63,8 @@ export function loadSettings(): AppSettings {
         uiFontSizePx: readNumber(general.uiFontSizePx, defaults.general.uiFontSizePx,
           UI_FONT_SIZE_MIN_PX, UI_FONT_SIZE_MAX_PX, true),
         colorScheme: readOption(general.colorScheme, ["system", "light", "dark"], DEFAULT_SETTINGS.general.colorScheme),
-        canvasInvert: readBoolean(general.canvasInvert, DEFAULT_SETTINGS.general.canvasInvert)
+        canvasInvert: readBoolean(general.canvasInvert, DEFAULT_SETTINGS.general.canvasInvert),
+        language: readOption(general.language, ["zh", "en"], defaults.general.language)
       },
       editor: {
         wordWrap: readBoolean(editor.wordWrap, DEFAULT_SETTINGS.editor.wordWrap),

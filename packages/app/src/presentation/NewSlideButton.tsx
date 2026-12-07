@@ -6,6 +6,7 @@ import { BEAMER_SLIDE_TEMPLATES, beamerSlideTemplates, editBeamerSlides, resolve
 import { useEditorStore } from "../store/store";
 import { useSettingsStore } from "../settings/useSettingsStore";
 import { CaretDownIcon } from "../ui/tool-config";
+import { t } from "../i18n/t";
 import { useFigureThumbnails, type ThumbnailRootEntry } from "../ui/useFigureThumbnails";
 import toolbarCss from "../ui/Toolbar.module.css";
 import menuCss from "../ui/AppMenuBar.module.css";
@@ -39,7 +40,7 @@ export function NewSlideButton() {
   const galleryRef = useRef<HTMLDivElement>(null);
   const close = (focus: boolean) => {
     setPosition(null);
-    if (focus) ref.current?.querySelector<HTMLButtonElement>('[aria-label="Slide layouts"]')?.focus();
+    if (focus) ref.current?.querySelector<HTMLButtonElement>(`[aria-label="${t("Slide layouts")}"]`)?.focus();
   };
   useEffect(() => {
     if (!position) return;
@@ -65,10 +66,10 @@ export function NewSlideButton() {
   };
   return <div ref={ref} className={[toolbarCss.splitButton, css.newSlide].join(" ")}>
     <button type="button" className={[toolbarCss.btn, toolbarCss.splitButtonMain, css.labelButton, css.newSlideMain].join(" ")} disabled={locked}
-      title={`New slide: ${name}`} onClick={() => { setPosition(null); insertSlide(template); }}>
-      <RiAddLine size={18} aria-hidden="true" /><span>New Slide</span>
+      title={`${t("New slide")}: ${name ? t(name) : ""}`} onClick={() => { setPosition(null); insertSlide(template); }}>
+      <RiAddLine size={18} aria-hidden="true" /><span>{t("New Slide")}</span>
     </button>
-    <button type="button" className={[toolbarCss.btn, toolbarCss.splitButtonCaret].join(" ")} disabled={locked} aria-label="Slide layouts" aria-haspopup="menu" aria-expanded={!!position}
+    <button type="button" className={[toolbarCss.btn, toolbarCss.splitButtonCaret].join(" ")} disabled={locked} aria-label={t("Slide layouts")} aria-haspopup="menu" aria-expanded={!!position}
       onClick={() => {
         const rect = ref.current?.getBoundingClientRect();
         setPosition(position || !rect ? null : { top: rect.bottom + 4, left: Math.max(8, rect.left) });
@@ -117,7 +118,7 @@ function SlideLayoutGallery({ current, onChoose }: { current: BeamerSlideTemplat
     items[Math.min(Math.max(next, 0), items.length - 1)]?.focus();
   };
   const templates = beamerSlideTemplates(document);
-  return <div ref={listRef} className={css.galleryGrid} role="menu" aria-label="Slide layouts" onKeyDown={move}>
+  return <div ref={listRef} className={css.galleryGrid} role="menu" aria-label={t("Slide layouts")} onKeyDown={move}>
     {templates.map(template => {
       const thumbnail = thumbnails.get(template.id);
       return <button key={template.id} type="button" role="menuitem" className={css.layout} data-template={template.id}
@@ -125,7 +126,7 @@ function SlideLayoutGallery({ current, onChoose }: { current: BeamerSlideTemplat
         <span className={css.layoutPreview} style={{ aspectRatio }}>
           {thumbnail ? <img src={thumbnail} alt="" draggable={false} /> : null}
         </span>
-        <span className={css.layoutName}>{template.name}</span>
+        <span className={css.layoutName}>{t(template.name)}</span>
       </button>;
     })}
   </div>;

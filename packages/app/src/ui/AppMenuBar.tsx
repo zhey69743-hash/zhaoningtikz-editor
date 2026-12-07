@@ -8,6 +8,7 @@ import { BUILT_IN_WORKSPACES } from "./DockLayout";
 import { applyWorkspace, findActiveWorkspaceId } from "./workspace-apply";
 import { formatAccelerator } from "./key-labels";
 import { assignAccessKeys } from "./menu-access-keys";
+import { useT } from "../i18n/use-t";
 import css from "./AppMenuBar.module.css";
 
 type RecentFiles = NonNullable<PlatformMenu["recentFiles"]>;
@@ -37,7 +38,7 @@ function basename(path: string): string {
   return path.split(/[\\/]/u).pop() ?? path;
 }
 
-function toEntries(items: readonly AppMenuItem[], path: string, context: EntryContext): Entry[] {
+function toEntries(items: readonly AppMenuItem[], path: string, context: EntryContext, t: (text: string) => string): Entry[] {
   return items.flatMap((item, index): Entry[] => {
     const key = `${path}-${index}`;
     switch (item.kind) {
@@ -56,9 +57,9 @@ function toEntries(items: readonly AppMenuItem[], path: string, context: EntryCo
                 run: () => { recent.api.open(file); }
               })),
               { kind: "separator" },
-              { kind: "action", label: "Clear Open Recent", enabled: true, run: async () => { await recent.api.clear(); recent.refresh(); } }
+              { kind: "action", label: t("Clear Open Recent"), enabled: true, run: async () => { await recent.api.clear(); recent.refresh(); } }
             ]
-          : [{ kind: "action", label: "No Recent Files", enabled: false, run: () => null }];
+          : [{ kind: "action", label: t("No Recent Files"), enabled: false, run: () => null }];
         return [{ kind: "submenu", label: item.label, key, entries }];
       }
       case "workspace-list": {
@@ -78,7 +79,7 @@ function toEntries(items: readonly AppMenuItem[], path: string, context: EntryCo
         ];
       }
       case "submenu":
-        return [{ kind: "submenu", label: item.label, key, entries: toEntries(item.items, key, context) }];
+        return [{ kind: "submenu", label: item.label, key, entries: toEntries(item.items, key, context, t) }];
       case "command": {
         const binding = context.bindings[item.commandId];
         return [{
@@ -213,6 +214,7 @@ export function AppMenuBar({
   const [accessKeysShown, setAccessKeysShown] = useState(false);
   const [recentList, setRecentList] = useState<readonly string[]>([]);
   const userWorkspaces = useWorkspaceListStore((s) => s.userWorkspaces);
+  const t = useT();
   const menuRootRef = useRef<HTMLDivElement | null>(null);
   // Where keyboard focus was before the menu bar took it, to give it back.
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -527,7 +529,7 @@ export function AppMenuBar({
 
             {isOpen ? (
               <MenuPopup
-                entries={toEntries(section.items, section.id, context)}
+                entries={toEntries(section.items, section.id, context, t)}
                 popupKey={section.id}
                 nested={false}
                 openSubmenus={openSubmenus}

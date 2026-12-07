@@ -1,6 +1,7 @@
 import { APP_MENU_COMMAND_IDS, type AppMenuCommandId, type AppMenuItem } from "../app-menu/types.js";
 import type { CanvasContextMenuDefinition } from "./types.js";
 import { CHART_TYPE_MENU_ITEMS, PLOT_TYPE_MENU_ITEMS } from "../app-menu/chart-menu.js";
+import { t } from "../i18n/t";
 
 const REORDER_ITEMS: readonly AppMenuItem[] = [
   {
@@ -568,15 +569,15 @@ export function overlayMenuItems(target: OverlayMenuTarget): AppMenuItem[] {
   const command = (commandId: AppMenuCommandId, label: string): AppMenuItem => ({ kind: "command", commandId, label });
   const items: AppMenuItem[] = [];
   if (target.canSet) items.push(
-    command(APP_MENU_COMMAND_IDS.OVERLAY_NEXT, `Appear on next step (${target.step + 1})`),
-    command(APP_MENU_COMMAND_IDS.OVERLAY_FROM, `Show from step ${target.step}`),
-    command(APP_MENU_COMMAND_IDS.OVERLAY_ONLY, `Only on step ${target.step}`),
-    command(APP_MENU_COMMAND_IDS.OVERLAY_THROUGH, `Show through step ${target.step}`),
+    command(APP_MENU_COMMAND_IDS.OVERLAY_NEXT, `${t("Appear on next step")} (${target.step + 1})`),
+    command(APP_MENU_COMMAND_IDS.OVERLAY_FROM, `${t("Show from step")} ${target.step}`),
+    command(APP_MENU_COMMAND_IDS.OVERLAY_ONLY, `${t("Only on step")} ${target.step}`),
+    command(APP_MENU_COMMAND_IDS.OVERLAY_THROUGH, `${t("Show through step")} ${target.step}`),
   );
   if (target.hasRule || target.canRemove) {
     if (items.length) items.push({ kind: "separator" });
-    if (target.hasRule) items.push(command(APP_MENU_COMMAND_IDS.OVERLAY_EDIT, "Edit in Overlays"));
-    if (target.canRemove) items.push(command(APP_MENU_COMMAND_IDS.OVERLAY_REMOVE, "Remove overlay rule"));
+    if (target.hasRule) items.push(command(APP_MENU_COMMAND_IDS.OVERLAY_EDIT, t("Edit in Overlays")));
+    if (target.canRemove) items.push(command(APP_MENU_COMMAND_IDS.OVERLAY_REMOVE, t("Remove overlay rule")));
   }
   return items;
 }

@@ -7,6 +7,9 @@ import {
 } from "../settings/types";
 import { Modal } from "./Modal";
 import { Acknowledgements } from "../acknowledgements/Acknowledgements";
+import { useT } from "../i18n/use-t";
+import { t } from "../i18n/t";
+import { LANGUAGES } from "../i18n/types";
 import css from "./SettingsModal.module.css";
 import { rangeFillStyle } from "./range-fill";
 
@@ -27,6 +30,7 @@ type SettingsModalProps = {
 };
 
 export function SettingsModal({ onClose }: SettingsModalProps) {
+  const t = useT();
   const [activeCategory, setActiveCategory] = useState<CategoryId>(rememberedCategory);
   const [formatterMaxLineLengthInput, setFormatterMaxLineLengthInput] = useState<string | null>(null);
   const automaticUpdates = useAutomaticUpdateChecksSetting();
@@ -78,11 +82,11 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
       className={css.dialog ?? ""}
     >
       <Modal.Header
-        title="Settings"
+        title={t("Settings")}
         titleId="settings-title"
         showCloseButton
         onClose={onClose}
-        closeAriaLabel="Close settings"
+        closeAriaLabel={t("Close settings")}
       />
 
       <Modal.Body padding="none" scroll={false}>
@@ -98,7 +102,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                 aria-current={activeCategory === cat.id ? "page" : undefined}
               >
                 <svg className={css.navIcon} viewBox="0 0 24 24" aria-hidden="true"><path d={cat.icon} /></svg>
-                <span>{cat.label}</span>
+                <span>{t(cat.label)}</span>
               </button>
             ))}
           </nav>
@@ -106,12 +110,29 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
           <div className={css.content}>
             {activeCategory === "general" && (
               <div className={css.panel}>
-                <div className={css.panelTitle}>General</div>
+                <div className={css.panelTitle}>{t("General")}</div>
                 <div className={css.settingsGroup}>
                   <div className={css.settingRow}>
+                    <label className={css.settingLabel} htmlFor="setting-language">
+                      {t("Language")}
+                      <span className={css.settingDesc}>{t("User interface language; changes apply immediately.")}</span>
+                    </label>
+                    <select
+                      id="setting-language"
+                      className={css.select}
+                      value={settings.general.language}
+                      onChange={(e) => { const language = e.target.value; if (language === "zh" || language === "en") updateGeneralSettings({ language }); }}
+                    >
+                      {LANGUAGES.map((option) => (
+                        <option key={option.id} value={option.id}>{option.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-ui-font-size">
-                      UI Font Size
-                      <span className={css.settingDesc}>Adjusts app chrome text size.</span>
+                      {t("UI Font Size")}
+                      <span className={css.settingDesc}>{t("Adjusts app chrome text size.")}</span>
                     </label>
                     <select
                       id="setting-ui-font-size"
@@ -127,8 +148,8 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
 
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-color-scheme">
-                      Color Scheme
-                      <span className={css.settingDesc}>Controls light/dark mode for the app UI.</span>
+                      {t("Color Scheme")}
+                      <span className={css.settingDesc}>{t("Controls light/dark mode for the app UI.")}</span>
                     </label>
                     <select
                       id="setting-color-scheme"
@@ -136,17 +157,17 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                       value={settings.general.colorScheme}
                       onChange={(e) => { const colorScheme = e.target.value; if (colorScheme === "system" || colorScheme === "light" || colorScheme === "dark") updateGeneralSettings({ colorScheme }); }}
                     >
-                      <option value="system">System (default)</option>
-                      <option value="light">Light</option>
-                      <option value="dark">Dark</option>
+                      <option value="system">{t("System (default)")}</option>
+                      <option value="light">{t("Light")}</option>
+                      <option value="dark">{t("Dark")}</option>
                     </select>
                   </div>
 
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-canvas-invert">
-                      Invert Canvas in Dark Mode
+                      {t("Invert Canvas in Dark Mode")}
                       <span className={css.settingDesc}>
-                        Applies brightness inversion to the diagram in dark mode, keeping hue intact.
+                        {t("Applies brightness inversion to the diagram in dark mode, keeping hue intact.")}
                       </span>
                     </label>
                     <input
@@ -160,9 +181,9 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
 
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-color-picker-accuracy">
-                      Color Picker Precision
+                      {t("Color Picker Precision")}
                       <span className={css.settingDesc}>
-                        Approximate uses faster integer mixes. Exact enables higher-precision white-tail mixes.
+                        {t("Approximate uses faster integer mixes. Exact enables higher-precision white-tail mixes.")}
                       </span>
                     </label>
                     <select
@@ -171,8 +192,8 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                       value={settings.colorPicker.accuracy}
                       onChange={(e) => { const accuracy = e.target.value; if (accuracy === "approximate" || accuracy === "exact") updateColorPickerSettings({ accuracy }); }}
                     >
-                      <option value="approximate">Approximate (default)</option>
-                      <option value="exact">Exact</option>
+                      <option value="approximate">{t("Approximate (default)")}</option>
+                      <option value="exact">{t("Exact")}</option>
                     </select>
                   </div>
                   <AutomaticUpdateChecksSetting preference={automaticUpdates} />
@@ -185,7 +206,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                     disabled={automaticUpdates.busy || (automaticUpdates.available && automaticUpdates.enabled === null)}
                     onClick={resetActiveCategoryToDefaults}
                   >
-                    Reset to Defaults
+                    {t("Reset to Defaults")}
                   </button>
                 </div>
               </div>
@@ -193,12 +214,12 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
 
             {activeCategory === "editor" && (
               <div className={css.panel}>
-                <div className={css.panelTitle}>Code Editor</div>
+                <div className={css.panelTitle}>{t("Code Editor")}</div>
                 <div className={css.settingsGroup}>
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-word-wrap">
-                      Word Wrap
-                      <span className={css.settingDesc}>Wrap long lines in the source editor.</span>
+                      {t("Word Wrap")}
+                      <span className={css.settingDesc}>{t("Wrap long lines in the source editor.")}</span>
                     </label>
                     <input
                       id="setting-word-wrap"
@@ -211,8 +232,8 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
 
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-line-numbers">
-                      Line Numbers
-                      <span className={css.settingDesc}>Show line numbers in the source editor.</span>
+                      {t("Line Numbers")}
+                      <span className={css.settingDesc}>{t("Show line numbers in the source editor.")}</span>
                     </label>
                     <input
                       id="setting-line-numbers"
@@ -225,8 +246,8 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
 
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-font-size">
-                      Font Size
-                      <span className={css.settingDesc}>Source editor font size.</span>
+                      {t("Font Size")}
+                      <span className={css.settingDesc}>{t("Source editor font size.")}</span>
                     </label>
                     <select
                       id="setting-font-size"
@@ -242,8 +263,8 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
 
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-indent-size">
-                      Indent Size
-                      <span className={css.settingDesc}>Spaces inserted by Tab and formatting.</span>
+                      {t("Indent Size")}
+                      <span className={css.settingDesc}>{t("Spaces inserted by Tab and formatting.")}</span>
                     </label>
                     <select
                       id="setting-indent-size"
@@ -251,18 +272,18 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                       value={settings.editor.indentSize}
                       onChange={(e) => { const indentSize = Number(e.target.value); if (indentSize === 2 || indentSize === 4) updateEditorSettings({ indentSize }); }}
                     >
-                      <option value={2}>2 spaces</option>
-                      <option value={4}>4 spaces</option>
+                      <option value={2}>{t("2 spaces")}</option>
+                      <option value={4}>{t("4 spaces")}</option>
                     </select>
                   </div>
                 </div>
 
-                <div className={css.panelTitle}>Formatter</div>
+                <div className={css.panelTitle}>{t("Formatter")}</div>
                 <div className={css.settingsGroup}>
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-formatter-reflow-long-options">
-                      Reflow Long Option Lists
-                      <span className={css.settingDesc}>Split long option lists into one entry per line while formatting.</span>
+                      {t("Reflow Long Option Lists")}
+                      <span className={css.settingDesc}>{t("Split long option lists into one entry per line while formatting.")}</span>
                     </label>
                     <input
                       id="setting-formatter-reflow-long-options"
@@ -275,8 +296,8 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
 
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-formatter-max-line-length">
-                      Max Line Length
-                      <span className={css.settingDesc}>Longer option lists are reflowed when this limit is exceeded.</span>
+                      {t("Max Line Length")}
+                      <span className={css.settingDesc}>{t("Longer option lists are reflowed when this limit is exceeded.")}</span>
                     </label>
                     <input
                       id="setting-formatter-max-line-length"
@@ -302,7 +323,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                     data-testid="settings-reset-editor"
                     onClick={resetActiveCategoryToDefaults}
                   >
-                    Reset to Defaults
+                    {t("Reset to Defaults")}
                   </button>
                 </div>
               </div>
@@ -310,12 +331,12 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
 
             {activeCategory === "canvas" && (
               <div className={css.panel}>
-                <div className={css.panelTitle}>Canvas</div>
+                <div className={css.panelTitle}>{t("Canvas")}</div>
                 <div className={css.settingsGroup}>
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-grid-size">
-                      Grid Size
-                      <span className={css.settingDesc}>Controls how fine or coarse the snap grid is.</span>
+                      {t("Grid Size")}
+                      <span className={css.settingDesc}>{t("Controls how fine or coarse the snap grid is.")}</span>
                     </label>
                     <select
                       id="setting-grid-size"
@@ -323,16 +344,16 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                       value={settings.canvas.gridSize}
                       onChange={(e) => { const gridSize = e.target.value; if (gridSize === "fine" || gridSize === "standard" || gridSize === "coarse") updateCanvasSettings({ gridSize }); }}
                     >
-                      <option value="fine">Fine</option>
-                      <option value="standard">Standard</option>
-                      <option value="coarse">Coarse</option>
+                      <option value="fine">{t("Fine")}</option>
+                      <option value="standard">{t("Standard")}</option>
+                      <option value="coarse">{t("Coarse")}</option>
                     </select>
                   </div>
 
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-handle-size">
-                      Edit Handle Size
-                      <span className={css.settingDesc}>Controls the size of draggable edit handles.</span>
+                      {t("Edit Handle Size")}
+                      <span className={css.settingDesc}>{t("Controls the size of draggable edit handles.")}</span>
                     </label>
                     <select
                       id="setting-handle-size"
@@ -341,16 +362,16 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                       onChange={(e) => { updateCanvasSettings({ handleSizePx: Number(e.target.value) }); }}
                     >
                       {CANVAS_HANDLE_SIZE_OPTIONS.map((size, index) => (
-                        <option key={size} value={size}>{["Small", "Medium", "Large"][index]}</option>
+                        <option key={size} value={size}>{t(["Small", "Medium", "Large"][index])}</option>
                       ))}
                     </select>
                   </div>
 
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-text-edit-placement">
-                      Text Editing Surface
+                      {t("Text Editing Surface")}
                       <span className={css.settingDesc}>
-                        Where canvas text editing shows the source. Long buffers always use the docked bar.
+                        {t("Where canvas text editing shows the source. Long buffers always use the docked bar.")}
                       </span>
                     </label>
                     <select
@@ -362,16 +383,16 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                         if (textEditPlacement === "popup" || textEditPlacement === "bar") updateCanvasSettings({ textEditPlacement });
                       }}
                     >
-                      <option value="popup">Floating popup</option>
-                      <option value="bar">Docked bar</option>
+                      <option value="popup">{t("Floating popup")}</option>
+                      <option value="bar">{t("Docked bar")}</option>
                     </select>
                   </div>
 
                   <div className={css.settingRow}>
                     <label className={css.settingLabel} htmlFor="setting-zoom-speed">
-                      Zoom Speed
+                      {t("Zoom Speed")}
                       <span className={css.settingDesc}>
-                        Slow ↔ Fast ({settings.canvas.zoomSpeed.toFixed(4)})
+                        {t("Slow")} ↔ {t("Fast")} ({settings.canvas.zoomSpeed.toFixed(4)})
                       </span>
                     </label>
                     <input
@@ -399,7 +420,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                     data-testid="settings-reset-canvas"
                     onClick={resetActiveCategoryToDefaults}
                   >
-                    Reset to Defaults
+                    {t("Reset to Defaults")}
                   </button>
                 </div>
               </div>
@@ -407,7 +428,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
 
             {activeCategory === "acknowledgements" && (
               <div className={css.panel}>
-                <div className={css.panelTitle}>Thanks</div>
+                <div className={css.panelTitle}>{t("Thanks")}</div>
                 <Acknowledgements />
               </div>
             )}
@@ -430,7 +451,7 @@ function useAutomaticUpdateChecksSetting() {
       void updates.getAutomaticUpdateChecks().then((value) => {
         if (!disposed) setEnabled(value);
       }).catch(() => {
-        if (!disposed) setError("Could not load update preferences.");
+        if (!disposed) setError(t("Could not load update preferences."));
       });
     }
     return () => { disposed = true; };
@@ -443,7 +464,7 @@ function useAutomaticUpdateChecksSetting() {
       await updates?.setAutomaticUpdateChecks?.(value);
       setEnabled(value);
     } catch {
-      setError("Could not save update preferences.");
+      setError(t("Could not save update preferences."));
     } finally {
       setBusy(false);
     }
@@ -456,7 +477,7 @@ function useAutomaticUpdateChecksSetting() {
     try {
       setEnabled(await updates.resetAutomaticUpdateChecks());
     } catch {
-      setError("Could not reset update preferences.");
+      setError(t("Could not reset update preferences."));
     } finally {
       setBusy(false);
     }
@@ -475,7 +496,7 @@ function AutomaticUpdateChecksSetting({ preference }: { preference: ReturnType<t
   return (
     <div className={css.settingRow}>
       <label className={css.settingLabel} htmlFor="setting-automatic-update-checks">
-        Automatically Check for Updates on Startup
+        {t("Automatically Check for Updates on Startup")}
         {error ? <span className={css.settingDesc} role="alert">{error}</span> : null}
       </label>
       <input

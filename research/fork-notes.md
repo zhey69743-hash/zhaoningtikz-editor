@@ -194,6 +194,42 @@ npx vitest run --maxWorkers=2
 1. **署名规则**：原作者 Dominik Peters 署名保留（AboutModal `Author: Dominik Peters` + Rust About 面板），`zhaoning (personal fork)` 以 Fork 字段标注为个人定制版维护者（AboutModal / lib.rs `APP_FORK_MAINTAINER`）；MIT 不变。
 2. **SignPath 隔离验证**：`.github/actions/build-sign-windows/action.yml` 全部签名步骤由 `signpath-enabled` 输入门控且默认 false；`release-desktop.yml` 的 `sign_windows` 输入默认 false；SignPath API token 为上游仓库 GitHub Secrets（fork 无凭据）→ 个人版无法误用上游签名服务。`.signpath/artifact-configuration.xml` 的 subject/author 已改为 fork 身份，仅在未来 fork 自建 SignPath 账户时使用。
 
+### 2026-12-07 阶段 2：简体中文界面（完成）
+
+**设计决策**（实现中确定，无需新依赖）：
+1. **语言探测默认**：`settings.general.language`（`"zh" | "en"`）默认值由 `i18n/detect.ts` 运行时探测（`navigator.language` 以 zh 开头 → zh，否则 en；无 navigator 环境 → en）。用户机器（中文系统/桌面 WebView）默认中文；**vitest（jsdom/node）与 Playwright 默认 locale 均为 en-US，全部 465 处 e2e 英文断言与 69 个 UI 单测文件无需改动**——这是选择探测而非硬编码 zh 默认的关键原因。设置面板可显式切换并持久化。
+2. **英文字符串即词典键**：`translate(text, language)` 在 zh 模式下查 `zh.ts`（键 = 上游英文原文），未命中回退英文原文；en 模式恒等返回。上游文件仅需把字符串包一层 `t()`/`{t("...")}`，词典缺失条目优雅降级。
+3. **菜单在消费点翻译**：`default-menu.ts` 等定义数据保持英文（`test/app-menu*.spec.ts` 断言英文标签不受影响）；`App.tsx` 对 `appMenuForDocument(...)` 的结果套 `translateAppMenuDefinition(definition, language)`（memo 依赖含 language，切换语言菜单即时刷新）。桌面原生菜单与 web AppMenuBar 共用该单点。
+4. **上下文限定键**：词典支持 `"ParentLabel|ChildLabel"` 形式（如 `"Change Plot Type|Line" → 折线`），解决 plot 类型 "Line" 与绘图工具 "Line" 的译名冲突；子项先查限定键再查普通键。
+5. **两类翻译入口**：React 组件用 `useT()`（订阅 settings store，语言切换触发重渲染）；非 React/瞬态场景（dock 标签、右键菜单渲染、Modal 关闭钮）用快照函数 `t()`。
+
+**改动清单**：
+1. 新增 `packages/app/src/i18n/`：`types.ts`（Language + LANGUAGES 原生语言名）、`detect.ts`、`translate.ts`、`zh.ts`（约 240 条词典）、`menu.ts`（菜单树翻译）、`t.ts`（快照 t）、`use-t.ts`（响应式 useT）、`index.ts`
+2. settings：`types.ts` GeneralSettings 加 `language` 字段（默认 `detectLanguage()`）；`storage.ts` 以 `readOption(["zh","en"])` 校验加载
+3. 接入面（批次内全部完成）：
+   - 主菜单：`App.tsx`（menuDefinition 翻译单点 + language 订阅）；`AppMenuBar.tsx`（"Clear Open Recent"/"No Recent Files"）
+   - 设置面板：`SettingsModal.tsx` 全量文案 + 新增"界面语言"选择行（`#setting-language`）；更新偏好错误提示
+   - 工具栏：`Toolbar.tsx`（工具 label/title、形状与图表画廊、矩阵选择器、更新角标）、`ToolbarToolPopup.tsx`（aria）、`dock-panel-menus.tsx`（panelTitle、面板右键菜单、▾ 按钮、dock 标签渲染与宽度测量）、`inspector-panel/InspectorPanel.tsx`（工具选项面板：标题/提示/Stroke/Fill/Defaults）
+   - 右键菜单：`CanvasContextMenu.tsx`（渲染时翻译 label）、`context-menu/canvas-context-menu.ts`（overlay 动态标签组合）
+   - 导出/示例对话框：`SvgExportModal.tsx`、`PngExportModal.tsx`、`OpenExampleModal.tsx`、`Modal.tsx`（默认关闭 aria）
+   - 演示控件：`presentation/NewSlideButton.tsx`、`presentation/PresentationToolbar.tsx`（含幻灯片版式名）
+4. 测试：`test/web/settings-storage.spec.ts`（round-trip 用例补 language 字段；新增 zh 加载 + 非法语言回退用例）；新增 `test/web/i18n.spec.ts`（translate 回退/限定键/菜单树结构保全/zh 词典非空校验）
+
+**验证结果**：tsc 主编译 exit 0（修复 zh.ts 重复键 "Present"）；lint 替代命令 exit 0（修复 detect.ts 的 no-unnecessary-condition）；针对性 vitest 10 个文件 87 用例全过（i18n、settings-storage、settings-modal-recovery、app-menu ×2、app-menu-bar-recent-files、canvas-context-menu、native-quit-menu、resolved-color-scheme、export-ownership）。
+
+**已知遗留（后续批次可选）**：
+- dock 标签（面板页签）在语言切换后需下一次布局重渲染（或重载）才更新；flexlayout 模型 JSON 中的面板名保持英文
+- 未覆盖面：App.tsx 通知/冲突提示、状态栏、检查器大部分文案、示例目录内容（标题/描述）、桌面平台层对话框（portable 提示等）——英文回退，可按需补词典条目
+- 部分组合式文案按"英文短语 + 数值"拼接（如"在下一步出现 (2)"），语序与理想中文略有差异但可读
+- e2e 未在 zh 模式下运行（Playwright 默认 en-US locale）；如需 zh e2e 覆盖，可在 helpers 注入 `general.language: "zh"` 后补关键路径用例
+
+**收尾记录（用户认可后提交）**：
+- 用户认可汉化成果，阶段 2 结束，**汉化范围冻结，不再扩大**；保留现有 i18n 机制、中英文切换、系统语言探测方案。
+- 上述"已知遗留"转为**后续优化清单**，暂不处理；后续开发坚持实用优先、适度开发，不追求功能与界面过度完善。
+- **路线图优先级调整**：下一阶段优先 **Windows 桌面端构建与安装验证**（验收清单见 STATUS.md §阶段 4），原阶段 3 科研模板、阶段 5 上游同步顺延。
+- 提交前冒烟：i18n / settings-storage / settings-modal-recovery / canvas-context-menu / app-menu 共 69 用例全过；另发现 `generated-chart-kind-previews.ts`、`generated-open-example-previews.ts` 两个 generated 文件为零内容差异的行尾幽灵文件（测试运行触发），与 4 个 grammar 文件同类，均排除出提交。
+- 提交信息：`feat: add Simplified Chinese UI with i18n layer`；不推送。
+
 ## 跨 AI 工具交接机制
 
 - `research/STATUS.md`：**状态快照**（阶段进度、工作区状态、Windows 环境事实、验证命令、硬性约束）——任何 AI 工具接手时首先读取并按需更新

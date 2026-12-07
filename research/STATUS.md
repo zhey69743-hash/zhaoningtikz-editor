@@ -6,10 +6,10 @@
 
 ## 快照信息
 
-- 更新时间：2026-12-07（阶段 1 完成后）
+- 更新时间：2026-12-07（阶段 2 收尾，用户认可后提交）
 - 分支：`research`（origin = zhey69743-hash/zhaoningtikz-editor；upstream = DominikPeters/tikz-editor）
 - 基准：上游 master `208bf5dd`，版本 1.3.0
-- 已提交：`17d9603d`（阶段 0：fork-notes）；阶段 1 修改在工作区待提交
+- 已提交：`17d9603d`（阶段 0）、`be982420`（阶段 1）、阶段 2（本次提交）
 - 未推送（用户要求：不擅自推送）
 
 ## 当前进度
@@ -17,16 +17,20 @@
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | 0 | 基线固化（检查、文档、审计） | 完成，已提交 |
-| 1 | 应用身份（Zhaoning TikZ Editor / com.zhaoning.tikzeditor）+ 更新器禁用 | 完成，待提交 |
-| 2 | 简体中文界面（自建 i18n，settings 加 language） | 未开始 |
-| 3 | 科研绘图模板与默认样式 | 未开始 |
-| 4 | Windows 桌面打包验证 | 未开始（验收清单见 fork-notes.md §阶段 4） |
-| 5 | 上游同步机制 | 未开始 |
+| 1 | 应用身份（Zhaoning TikZ Editor / com.zhaoning.tikzeditor）+ 更新器禁用 | 完成，已提交 |
+| 2 | 简体中文界面（自建 i18n，settings 加 language） | 完成，已提交；范围冻结，遗留项见 fork-notes §阶段 2 后续优化清单 |
+| 3 | **Windows 桌面构建与安装验证**（下一阶段优先） | 未开始（验收清单见本文 §阶段 4 首次桌面打包验收清单） |
+| 4 | 科研绘图模板与默认样式 | 顺延，未开始 |
+| 5 | 上游同步机制 | 顺延，未开始 |
 
-## 工作区状态（阶段 1 后）
+> 路线图调整（用户指示）：阶段 2 后优先做 Windows 桌面端构建与安装验证（原阶段 4），原阶段 3 模板与阶段 5 上游同步顺延。实用优先、适度开发，不追求过度完善。
 
-- 已修改（阶段 1 实质改动，29 文件）：桌面 tauri 配置 ×5、Rust ×5、desktop 平台层 ×3、e2e ×3、packages/app UI ×7、web/index.html、.signpath XML、test/signpath-config.spec.ts、README.md、research/fork-notes.md
-- **已知幽灵差异（勿提交、勿恢复）**：`packages/lezer-tex/src/grammar/tex-parser{,.terms}.ts`、`packages/lezer-tikz/src/grammar/tikz-parser{,.terms}.ts` —— 纯 autocrlf 行尾状态，`git diff --numstat` 零内容差异
+## 工作区状态（阶段 2 后）
+
+- 已修改（阶段 2 实质改动，17 个源文件 + 1 个测试）：`packages/app/src/settings/{types,storage}.ts`、`packages/app/src/ui/`（App、AppMenuBar、SettingsModal、Toolbar、ToolbarToolPopup、CanvasContextMenu、dock-panel-menus、Modal、SvgExportModal、PngExportModal、OpenExampleModal、inspector-panel/InspectorPanel）、`packages/app/src/presentation/`（NewSlideButton、PresentationToolbar）、`packages/app/src/context-menu/canvas-context-menu.ts`、`test/web/settings-storage.spec.ts`
+- 新增：`packages/app/src/i18n/`（types / detect / translate / zh / menu / t / use-t / index）+ `test/web/i18n.spec.ts`
+- 阶段 1 的桌面/Rust/README 改动已在 `be982420` 提交
+- **已知幽灵差异（勿提交、勿恢复）**：`packages/lezer-tex/src/grammar/tex-parser{,.terms}.ts`、`packages/lezer-tikz/src/grammar/tikz-parser{,.terms}.ts`，以及 `packages/app/src/ui/examples/generated-chart-kind-previews.ts`、`generated-open-example-previews.ts` —— 均为纯 autocrlf 行尾状态，`git diff --numstat` 零内容差异（后者在阶段 2 测试运行后出现，同类成因）
 - stash：`stash@{0}` 为 GitHub Desktop 空 stash，保留不动
 
 ## Windows 环境关键事实（Codex 必读）

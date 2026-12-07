@@ -10,6 +10,7 @@ import {
   useState
 } from "react";
 import css from "./Modal.module.css";
+import { t } from "../i18n/t";
 
 type SheetSize = "sm" | "md" | "lg" | "xl" | "auto";
 
@@ -286,11 +287,12 @@ function ModalHeader({
   trailing,
   showCloseButton = false,
   onClose,
-  closeAriaLabel = "Close",
+  closeAriaLabel,
   draggable = false,
   className
 }: ModalHeaderProps) {
   const classes = [css.header, draggable ? css.headerDraggable : "", className].filter(Boolean).join(" ");
+  const resolvedCloseAriaLabel = closeAriaLabel ?? t("Close");
   return (
     <header
       className={classes}
@@ -306,7 +308,7 @@ function ModalHeader({
             <button
               type="button"
               className={css.closeIconButton}
-              aria-label={closeAriaLabel}
+              aria-label={resolvedCloseAriaLabel}
               onClick={onClose}
               onPointerDown={(event) => { event.stopPropagation(); }}
             >

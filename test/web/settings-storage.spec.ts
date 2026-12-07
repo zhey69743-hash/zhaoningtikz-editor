@@ -170,7 +170,7 @@ describe("settings storage", () => {
 
   it("round trips all recognized valid fields using the current envelope", () => {
     const settings = {
-      general: { uiFontSizePx: 10, colorScheme: "dark" as const, canvasInvert: true },
+      general: { uiFontSizePx: 10, colorScheme: "dark" as const, canvasInvert: true, language: DEFAULT_SETTINGS.general.language },
       editor: { wordWrap: false, fontSize: 20, lineNumbers: false, indentSize: 4 as const,
         formatterReflowLongOptions: false, formatterMaxLineLength: 240 },
       canvas: { gridSize: "coarse" as const, handleSizePx: 7, zoomSpeed: 0.009,
@@ -180,5 +180,17 @@ describe("settings storage", () => {
     saveSettings(settings);
     expect(JSON.parse(store.get(STORAGE_KEY)!).settingsVersion).toBe(1);
     expect(loadSettings()).toEqual(settings);
+  });
+
+  it("loads a persisted language and rejects invalid language values", () => {
+    store.set(STORAGE_KEY, JSON.stringify({ settingsVersion: 1, settings: {
+      general: { language: "zh" }
+    } }));
+    expect(loadSettings().general.language).toBe("zh");
+
+    store.set(STORAGE_KEY, JSON.stringify({ settingsVersion: 1, settings: {
+      general: { language: "fr" }
+    } }));
+    expect(loadSettings().general.language).toBe(DEFAULT_SETTINGS.general.language);
   });
 });

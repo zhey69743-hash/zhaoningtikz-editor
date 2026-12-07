@@ -37,6 +37,7 @@ import { BASIC_PICKER_COLORS } from "../../colors/color-palette";
 import { useProjectNamedColorSwatches } from "../../colors/project-named-colors";
 import { useEditorStore } from "../../store/store";
 import { getInspectorPropertyCapabilityStatus } from "../capabilities";
+import { t } from "../../i18n/t";
 import { ColorPickerField } from "../ColorPicker";
 import { MULTI_ARRANGE_ACTIONS,type MultiArrangeAction } from "./arrange-actions";
 import { InspectorMultiSection,InspectorSingleSection } from "./InspectorSections";
@@ -1841,24 +1842,24 @@ export function InspectorPanel() {
 
     return (
       <>
-        <SidePanel.Header>{toolLabel} Tool</SidePanel.Header>
+        <SidePanel.Header>{t(toolLabel)} {t("Tool")}</SidePanel.Header>
         <SidePanel.Content className={css.content ?? ""}>
           <div className={css.elementInfo}>
             {hint ? (
-              <div className={css.toolHint}>{hint}</div>
+              <div className={css.toolHint}>{t(hint)}</div>
             ) : null}
 
             {showStroke || showFill ? (
               <SidePanel.Section>
                 <SidePanel.SectionHeader>
-                  <span>Defaults</span>
+                  <span>{t("Defaults")}</span>
                 </SidePanel.SectionHeader>
                 <SidePanel.SectionBody>
                   {showStroke ? (
                     <div className={css.property}>
-                      <label className={css.propertyLabel}>Stroke</label>
+                      <label className={css.propertyLabel}>{t("Stroke")}</label>
                       <ColorPickerField
-                        ariaLabel="Creation stroke color"
+                        ariaLabel={t("Creation stroke color")}
                         value={creationStrokeColor}
                         syntaxValue={creationStrokeColor}
                         options={BASIC_PICKER_COLORS}
@@ -1871,9 +1872,9 @@ export function InspectorPanel() {
                   ) : null}
                   {showFill ? (
                     <div className={css.property}>
-                      <label className={css.propertyLabel}>Fill</label>
+                      <label className={css.propertyLabel}>{t("Fill")}</label>
                       <ColorPickerField
-                        ariaLabel="Creation fill color"
+                        ariaLabel={t("Creation fill color")}
                         value={creationFillColor === "none" ? "" : creationFillColor}
                         syntaxValue={creationFillColor}
                         options={BASIC_PICKER_COLORS}

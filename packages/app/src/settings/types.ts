@@ -1,3 +1,6 @@
+import type { Language } from "../i18n/types";
+import { detectLanguage } from "../i18n/detect";
+
 export type EditorSettings = {
   wordWrap: boolean;
   fontSize: number;
@@ -17,6 +20,7 @@ export type GeneralSettings = {
   uiFontSizePx: number;
   colorScheme: ColorScheme;
   canvasInvert: boolean;
+  language: Language;
 };
 
 export type CanvasTextEditPlacement = "popup" | "bar";
@@ -73,7 +77,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   general: {
     uiFontSizePx: 11,
     colorScheme: "system",
-    canvasInvert: false
+    canvasInvert: false,
+    language: detectLanguage()
   },
   editor: {
     wordWrap: true,

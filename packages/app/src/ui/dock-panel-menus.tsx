@@ -18,6 +18,7 @@ import { APP_MENU_COMMAND_IDS as IDS, type AppMenuCommandId, type AppMenuItem } 
 import { CANVAS_CONTEXT_MENU_DEFINITION } from "../context-menu";
 import { getActiveEditorPlatform } from "../platform/current";
 import { useSettingsStore } from "../settings/useSettingsStore";
+import { t } from "../i18n/t";
 import { CanvasContextMenu } from "./CanvasContextMenu";
 import type { CommandBindings } from "./editor-command-runtime";
 
@@ -59,7 +60,7 @@ export function panelTitle(panelId: string, kind: DockLayoutKind): string {
     [P.styles]: "Styles",
     [P.assistant]: "Assistant",
   };
-  return titles[panelId] ?? panelId;
+  return t(titles[panelId] ?? panelId);
 }
 
 function panelIcon(panelId: string, kind: DockLayoutKind): ReactNode {
@@ -215,11 +216,11 @@ function tabStripMode(tabset: TabSetNode): "labels" | "selectedLabel" | "icons" 
   const width = tabset.getRect().width / uiScale() - FIT_MARGIN_PX;
   if (!(width > 0)) return "icons";
   const tabs = tabset.getChildren().filter((child): child is TabNode => child instanceof TabNode);
-  const labels = tabs.reduce((sum, tab) => sum + labelWidth(tab.getName()) + TAB_CHROME_PX + (tab.isEnableClose() ? TAB_CLOSE_PX : 0), STRIP_CHROME_PX);
+  const labels = tabs.reduce((sum, tab) => sum + labelWidth(t(tab.getName())) + TAB_CHROME_PX + (tab.isEnableClose() ? TAB_CLOSE_PX : 0), STRIP_CHROME_PX);
   if (labels <= width) return "labels";
   const selected = tabset.getSelectedNode();
   const selectedLabel = selected instanceof TabNode
-    ? STRIP_CHROME_PX + labelWidth(selected.getName()) + TAB_CHROME_PX + TAB_ICON_PX + TAB_CLOSE_PX + (tabs.length - 1) * ICON_TAB_PX
+    ? STRIP_CHROME_PX + labelWidth(t(selected.getName())) + TAB_CHROME_PX + TAB_ICON_PX + TAB_CLOSE_PX + (tabs.length - 1) * ICON_TAB_PX
     : Infinity;
   return selectedLabel <= width ? "selectedLabel" : "icons";
 }
@@ -231,7 +232,7 @@ function tabStripMode(tabset: TabSetNode): "labels" | "selectedLabel" | "icons" 
  * hidden, for screen readers and for tests that select tabs by name.
  */
 export function renderDockTab(node: TabNode, values: ITabRenderValues, kind: DockLayoutKind, onLaidOut: (tabset: TabSetNode) => void): void {
-  const name = node.getName();
+  const name = t(node.getName());
   const parent = node.getParent();
   if (!(parent instanceof TabSetNode)) return;
   const stretch = parent.isEnableSingleTabStretch() && parent.getChildren().length === 1;
@@ -326,11 +327,11 @@ export function useDockPanelMenus(host: DockMenuHost, kind: DockLayoutKind) {
       [IDS.PANEL_MOVE_RIGHT]: move("right"),
     };
     show(event, [
-      { kind: "command", commandId: IDS.PANEL_CLOSE, label: `Close “${tab.getName()}”` },
+      { kind: "command", commandId: IDS.PANEL_CLOSE, label: `${t("Close")} “${tab.getName()}”` },
       { kind: "separator" },
-      { kind: "command", commandId: IDS.PANEL_MOVE_LEFT, label: "Move to Left Side" },
-      { kind: "command", commandId: IDS.PANEL_MOVE_BELOW_CANVAS, label: "Move Below Canvas" },
-      { kind: "command", commandId: IDS.PANEL_MOVE_RIGHT, label: "Move to Right Side" },
+      { kind: "command", commandId: IDS.PANEL_MOVE_LEFT, label: t("Move to Left Side") },
+      { kind: "command", commandId: IDS.PANEL_MOVE_BELOW_CANVAS, label: t("Move Below Canvas") },
+      { kind: "command", commandId: IDS.PANEL_MOVE_RIGHT, label: t("Move to Right Side") },
     ], bindings);
   }, [host, show]);
 
@@ -343,8 +344,8 @@ export function useDockPanelMenus(host: DockMenuHost, kind: DockLayoutKind) {
         key="dock-menu"
         type="button"
         className="flexlayout__tab_toolbar_button dock-menu-button"
-        title="Show or hide panels"
-        aria-label="Show or hide panels"
+        title={t("Show or hide panels")}
+        aria-label={t("Show or hide panels")}
         onPointerDown={(event) => { event.stopPropagation(); }}
         onClick={(event) => {
           const model = host.getModel();

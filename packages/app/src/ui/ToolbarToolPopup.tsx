@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { t } from "../i18n/t";
 import css from "./ToolbarToolPopup.module.css";
 
 export function ToolbarToolPopup({
@@ -59,7 +60,7 @@ export function ToolbarToolPopup({
         <div
           className={[css.popup, popupClassName ?? ""].filter(Boolean).join(" ")}
           role="dialog"
-          aria-label="Tool options"
+          aria-label={t("Tool options")}
           data-testid={popupTestId}
         >
           {popup}
@@ -106,7 +107,7 @@ export function ToolbarPopupVisualChoiceGrid({
   className?: string;
 }) {
   return (
-    <div className={[css.visualChoiceGrid, className ?? ""].filter(Boolean).join(" ")} role="listbox" aria-label={ariaLabel}>
+    <div className={[css.visualChoiceGrid, className ?? ""].filter(Boolean).join(" ")} role="listbox" aria-label={t(ariaLabel)}>
       {choices.map((choice) => {
         const selected = choice.id === selectedId;
         const testId = testIdPrefix ? `${testIdPrefix}-${choice.id.replace(/\s+/g, "-")}` : undefined;

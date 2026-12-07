@@ -12,6 +12,7 @@ import {
   type AppMenuCommandId,
   type AppMenuPlatformTarget
 } from "../app-menu";
+import { translateAppMenuDefinition } from "../i18n/menu";
 import { flushPendingWorkspaceSave, useEditorStore } from "../store/store";
 import { requestedDeckStep } from "../root-key";
 import { useWorkspaceListStore } from "../store/workspace-list-store";
@@ -341,10 +342,11 @@ function EditorApp() {
         : null,
     dispatch: s.dispatch
   })));
-  const { uiFontSizePx, colorScheme, canvasInvert } = useSettingsStore(useShallow((s) => ({
+  const { uiFontSizePx, colorScheme, canvasInvert, language } = useSettingsStore(useShallow((s) => ({
     uiFontSizePx: s.settings.general.uiFontSizePx,
     colorScheme: s.settings.general.colorScheme,
-    canvasInvert: s.settings.general.canvasInvert
+    canvasInvert: s.settings.general.canvasInvert,
+    language: s.settings.general.language
   })));
   const platform = getActiveEditorPlatform();
   useClosedDocumentAssistantCleanup(platform.assistant);
@@ -354,9 +356,9 @@ function EditorApp() {
   const presenting = !!presentation.snapshot;
   const menuFocus = platform.menu?.usesNativeMenuBar ? presentation.focus : "editor";
   const poster = useSinglePagePoster();
-  const menuDefinition = useMemo(() => appMenuForDocument(filterAppMenuDefinitionForTarget(APP_MENU_DEFINITION, menuTarget), {
+  const menuDefinition = useMemo(() => translateAppMenuDefinition(appMenuForDocument(filterAppMenuDefinitionForTarget(APP_MENU_DEFINITION, menuTarget), {
     kind: documentKind, nestedDrawing, presenting, focus: menuFocus, poster
-  }), [menuTarget, documentKind, nestedDrawing, presenting, menuFocus, poster]);
+  }), language), [menuTarget, documentKind, nestedDrawing, presenting, menuFocus, poster, language]);
   const [showOpenExampleModal, setShowOpenExampleModal] = useState(false);
   const [showOpenFromArxivModal, setShowOpenFromArxivModal] = useState(false);
   const [openFromArxivSession, setOpenFromArxivSession] = useState<ArxivPaperSession>({

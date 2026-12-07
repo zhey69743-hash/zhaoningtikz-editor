@@ -24,6 +24,7 @@ import { ToolbarToolPopup, ToolbarPopupSection, ToolbarPopupVisualChoiceGrid } f
 import popupCss from "./ToolbarToolPopup.module.css";
 import type { ToolMode } from "../store/types";
 import { isMacLikePlatform } from "./key-labels";
+import { useT } from "../i18n/use-t";
 import css from "./Toolbar.module.css";
 import { parseDocumentRootId } from "@tikz-editor/core/document/root-id";
 import { NewSlideButton } from "../presentation/NewSlideButton";
@@ -42,6 +43,11 @@ const CHART_POPUP_CHOICES = CHART_KINDS.map((kind) => ({
   previewSvg: GENERATED_CHART_KIND_PREVIEWS[kind.id]?.svg ?? null
 }));
 
+/** Both galleries translate their labels at render time (see `useT`). */
+function localizedChoices(choices: readonly { id: string; label: string; previewSvg: string | null }[], t: (text: string) => string) {
+  return choices.map((choice) => ({ ...choice, label: t(choice.label) }));
+}
+
 type ToolbarProps = {
   onPresentationOptions: () => void;
   /** Runs an app command (the chart gallery runs the Insert > Chart commands). */
@@ -55,6 +61,7 @@ type ToolbarProps = {
 };
 
 export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand, menuBar = null }: ToolbarProps) {
+  const t = useT();
   const documentId = useEditorStore(s => s.activeDocumentId);
   const drawingSurface = useEditorStore(s => s.documentKind !== "beamer" || parseDocumentRootId(s.activeRootId ?? "") != null);
   const toolMode = useEditorStore((s) => s.toolMode);
@@ -118,9 +125,9 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
   const renderPopup = (popupKind: ToolPopupKind) => {
     if (popupKind === "bucket-color") {
       return (
-        <ToolbarPopupSection title="Bucket Color">
+        <ToolbarPopupSection title={t("Bucket Color")}>
           <ColorPicker
-            ariaLabel="Bucket fill color"
+            ariaLabel={t("Bucket fill color")}
             value={bucketFillColor}
             syntaxValue={bucketFillColor}
             options={TOOL_COLOR_OPTIONS}
@@ -137,9 +144,9 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     }
     if (popupKind === "shape-picker") {
       return (
-        <ToolbarPopupSection title="Shape">
+        <ToolbarPopupSection title={t("Shape")}>
           <ToolbarPopupVisualChoiceGrid
-            choices={SHAPE_POPUP_CHOICES}
+            choices={localizedChoices(SHAPE_POPUP_CHOICES, t)}
             selectedId={selectedAddShape}
             onSelect={(id) => {
               const shape = NODE_SHAPE_OPTIONS.find(option => option.value === id);
@@ -160,7 +167,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
       const isSelected = (row: number, column: number): boolean =>
         row <= matrixPreviewRows && column <= matrixPreviewColumns;
       return (
-        <ToolbarPopupSection title={`Insert Matrix (${matrixPreviewColumns} x ${matrixPreviewRows})`}>
+        <ToolbarPopupSection title={`${t("Insert Matrix")} (${matrixPreviewColumns} × ${matrixPreviewRows})`}>
           <div
             className={popupCss.matrixPicker}
             data-testid="toolbar-matrix-picker-grid"
@@ -185,7 +192,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
                       setOpenPopupMode(null);
                     }}
                     data-testid={`toolbar-matrix-picker-cell-${row}-${column}`}
-                    aria-label={`${row} rows by ${column} columns`}
+                    aria-label={`${row} ${t("rows")} × ${column} ${t("columns")}`}
                     aria-selected={isSelected(row, column)}
                   />
                 ))}
@@ -204,8 +211,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${toolDef.title}\n${capability.reason}`
-      : toolDef.title;
+      ? `${t(toolDef.title)}\n${capability.reason}`
+      : t(toolDef.title);
     const Icon = toolDef.icon;
     const isActive = toolMode === mode;
 
@@ -225,7 +232,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
             <button
               type="button"
               className={[css.btn, css.splitButtonMain, isActive ? css.btnActive : ""].filter(Boolean).join(" ")}
-              aria-label={toolDef.label}
+              aria-label={t(toolDef.label)}
               disabled={unsupported}
               onClick={() => {
                 dispatch({ type: "SET_TOOL_MODE", mode: isActive ? "select" : mode });
@@ -239,11 +246,11 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
               />
             </button>
           </RenderedTooltip>
-          <RenderedTooltip content="Choose bucket color">
+          <RenderedTooltip content={t("Choose bucket color")}>
             <button
               type="button"
               className={[css.btn, css.splitButtonCaret, isActive ? css.btnActive : ""].filter(Boolean).join(" ")}
-              aria-label="Choose bucket color"
+              aria-label={t("Choose bucket color")}
               aria-haspopup="dialog"
               aria-expanded={openPopupMode === mode}
               disabled={unsupported}
@@ -268,8 +275,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${toolDef.title}\n${capability.reason}`
-      : toolDef.title;
+      ? `${t(toolDef.title)}\n${capability.reason}`
+      : t(toolDef.title);
     const Icon = toolDef.icon;
     const isActive = toolMode === mode;
 
@@ -285,7 +292,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
           <button
             type="button"
             className={[css.btn, isActive ? css.btnActive : ""].filter(Boolean).join(" ")}
-            aria-label={toolDef.label}
+            aria-label={t(toolDef.label)}
             aria-haspopup="dialog"
             aria-expanded={openPopupMode === mode}
             disabled={unsupported}
@@ -308,8 +315,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${toolDef.title}\n${capability.reason}`
-      : toolDef.title;
+      ? `${t(toolDef.title)}\n${capability.reason}`
+      : t(toolDef.title);
     const Icon = toolDef.icon;
     const isActive = toolMode === mode;
 
@@ -328,7 +335,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
           <button
             type="button"
             className={[css.btn, isActive ? css.btnActive : ""].filter(Boolean).join(" ")}
-            aria-label={toolDef.label}
+            aria-label={t(toolDef.label)}
             aria-haspopup="dialog"
             aria-expanded={openPopupMode === mode}
             disabled={unsupported}
@@ -351,11 +358,11 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
       open={chartPopupOpen}
       onClose={() => { setChartPopupOpen(false); }}
       popup={(
-        <ToolbarPopupSection title="Insert Chart">
+        <ToolbarPopupSection title={t("Insert Chart")}>
           <ToolbarPopupVisualChoiceGrid
-            choices={CHART_POPUP_CHOICES}
+            choices={localizedChoices(CHART_POPUP_CHOICES, t)}
             selectedId=""
-            ariaLabel="Chart types"
+            ariaLabel={t("Chart types")}
             className={popupCss.chartChoiceGrid ?? ""}
             onSelect={(id) => {
               const kind = CHART_KINDS.find((candidate) => candidate.id === id);
@@ -368,11 +375,11 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
       )}
       popupTestId="toolbar-tool-popup-insertChart"
     >
-      <RenderedTooltip content="Chart">
+      <RenderedTooltip content={t("Chart")}>
         <button
           type="button"
           className={css.btn}
-          aria-label="Chart"
+          aria-label={t("Chart")}
           aria-haspopup="dialog"
           aria-expanded={chartPopupOpen}
           disabled={!onRunCommand}
@@ -393,8 +400,8 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
     const capability = getToolCapabilityStatus(mode);
     const unsupported = capability.status === "unsupported";
     const buttonTitle = unsupported
-      ? `${title}\n${capability.reason}`
-      : title;
+      ? `${t(title)}\n${capability.reason}`
+      : t(title);
     const nextMode = resolveToolbarToolMode(toolMode, mode);
     const isActive = toolMode === mode;
 
@@ -403,7 +410,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
         <button
           type="button"
           className={[css.btn, isActive ? css.btnActive : ""].filter(Boolean).join(" ")}
-          aria-label={label}
+          aria-label={t(label)}
           disabled={unsupported}
           onClick={() => {
             dispatch({ type: "SET_TOOL_MODE", mode: nextMode });
@@ -454,16 +461,16 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
       <div className={css.spacer} />
       <PresentationToolbar onOptions={onPresentationOptions} />
       {updateChip ? (
-        <RenderedTooltip content={`View update ${updateChip.version}`}>
+        <RenderedTooltip content={`${t("View update")} ${updateChip.version}`}>
           <button
             type="button"
             className={css.updateChip}
             onClick={updateChip.onClick}
             data-testid="toolbar-update-chip"
-            aria-label={`Update available: ${updateChip.version}`}
+            aria-label={`${t("Update available")}: ${updateChip.version}`}
           >
             <RiDownloadCloudLine size={15} aria-hidden="true" />
-            <span>Update available</span>
+            <span>{t("Update available")}</span>
           </button>
         </RenderedTooltip>
       ) : null}

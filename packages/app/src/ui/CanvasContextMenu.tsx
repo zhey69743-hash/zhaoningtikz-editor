@@ -9,6 +9,7 @@ import type { AppMenuCommandId, AppMenuItem } from "../app-menu";
 import type { CommandOrigin, CommandBindings } from "./editor-command-runtime";
 import { clampContextMenuAnchor, type ContextMenuAnchor } from "./canvas-panel/context-menu-target";
 import { formatAccelerator } from "./key-labels";
+import { t } from "../i18n/t";
 import css from "./CanvasContextMenu.module.css";
 
 type ContextMenuInheritedStyle = CSSProperties & {
@@ -114,7 +115,7 @@ function ContextMenuPopup({
                 }}
               >
                 {hasCheckItems ? <span className={css.check} /> : null}
-                <span className={css.label}>{item.label}</span>
+                <span className={css.label}>{t(item.label)}</span>
                 <span className={css.submenuArrow}>›</span>
               </button>
 
@@ -154,7 +155,7 @@ function ContextMenuPopup({
             }}
           >
             {hasCheckItems ? <span className={css.check}>{binding?.checked ? "✓" : ""}</span> : null}
-            <span className={css.label}>{item.label}</span>
+            <span className={css.label}>{t(item.label)}</span>
             <span className={css.shortcut}>{formatAccelerator(item.accelerator)}</span>
           </button>
         );

@@ -256,6 +256,29 @@ npx vitest run --maxWorkers=2
 
 **待提交**：lib.rs 修复 + 本文档/STATUS.md（提交信息由用户指定，不擅自提交）。
 
+### 2026-12-07 阶段 4.1：科研绘图边界与留白优化（完成，已提交推送）
+
+**需求澄清（用户）**：主要目的是让 PNG 导出外围留白小、插入 Word 后视觉紧凑，而非严格控制物理尺寸。自动边界 + 自定义留白已满足；不开发目标图幅控制、尺寸偏差提示、字号补偿等复杂功能，后续按实际使用问题按需开发。
+
+**问题**：原版自动边界模式固定加 18pt 留白，论文插图白边过大、导出尺寸不符科研绘图规范。
+
+**改动**：
+1. `settings/types.ts` + `storage.ts`：`CanvasSettings` 加 `autoPaddingPt: number`（默认 3，范围 0–72pt，持久化）。
+2. `compute.ts`：`ComputeRequest.autoPaddingPt?`；`resolveSvgPadding(parse, autoPaddingPt)` 对自动模式返回 `autoPaddingPt ?? 3`、fixed 模式仍 0；`computeSnapshotIncremental` 透传；导出 `resolveSvgPaddingForScene(scene, autoPaddingPt)` helper（repeat preview 子场景无 fixed bounds，直接用配置值）。画布与导出均走 computeSnapshot，天然一致，无重复留白。
+3. `App.tsx`：主渲染 request 传 `autoPaddingPt`（useSettingsStore 订阅，改值即重渲染）；repeat preview 的硬编码 `padding:18` 改读设置值。
+4. `InspectorPanel.tsx` + `.module.css`：Figure Bounds 区域 auto 模式下新增「自动留白」控件（数字输入 + 0/1/3/18pt 预设按钮）+「输出尺寸 W×H cm」（来自 `snapshot.svg.viewBox`，复用现有尺寸显示机制）。fixed 模式仅显示 Position/Size，留白控件隐藏，行为不变。
+5. `SettingsModal.tsx`：画布分类同步加自动留白行（同一 settings 字段）。
+6. `i18n/zh.ts`：4 词条（自动留白/输出尺寸等）。
+7. `test/web/settings-storage.spec.ts`：round-trip 用例补 `autoPaddingPt`。
+
+**验证**：tsc 主编译 exit 0；eslint 生产门禁 exit 0；`settings-storage.spec.ts` 15 用例全过；网页端浏览器实测：默认 3pt（输出尺寸随示例不同，Flowchart 6.12×4.4 cm），0pt→紧贴内容，18pt→白边显著增大，画布留白与输出尺寸实时联动；fixed 模式不受影响。
+
+**PNG 导出一致性（实测）**：PNG 导出直接用 `svgResult.viewBox`（已含 padding），像素 = viewBox × dpi/72，白边像素 = padding × dpi/72。网页实测 Flowchart 3pt/144DPI → 349×251 px、源图 174.3×125.3 pt；core 渲染实测 0/1/3/18pt 的 viewBox 宽度 182.50/184.50/188.50/218.50 pt（严格每边线性 +2pt/边），144 DPI 像素白边 0/2/6/36 px。
+
+**约束遵守**：未改图形内容/坐标/字号/线宽、未缩放、未重构核心引擎、未升依赖、未全量测试；最小范围修改（9 代码/测试文件 + 2 文档）。
+
+**收尾**：用户确认后提交（`feat: configurable auto figure-bounds padding defaulting to 3pt`）、推送 research、生成新版安装包；不开发模板库等无关功能。
+
 ## 附：未决基线问题
 
 | # | 问题 | 影响面 | 状态与建议 |

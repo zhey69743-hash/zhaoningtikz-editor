@@ -174,7 +174,7 @@ describe("settings storage", () => {
       editor: { wordWrap: false, fontSize: 20, lineNumbers: false, indentSize: 4 as const,
         formatterReflowLongOptions: false, formatterMaxLineLength: 240 },
       canvas: { gridSize: "coarse" as const, handleSizePx: 7, zoomSpeed: 0.009,
-        snapHapticsEnabled: false, textEditPlacement: "bar" as const },
+        snapHapticsEnabled: false, textEditPlacement: "bar" as const, autoPaddingPt: 5 },
       colorPicker: { accuracy: "exact" as const }
     };
     saveSettings(settings);

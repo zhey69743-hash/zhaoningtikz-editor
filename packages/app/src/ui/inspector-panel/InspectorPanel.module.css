@@ -242,6 +242,27 @@
   gap: 4px;
 }
 
+.presetButton {
+  padding: 2px 6px;
+  font-size: 0.85em;
+  border: 1px solid var(--inspector-border, #888);
+  background: transparent;
+  color: inherit;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.presetButton:hover {
+  background: var(--inspector-hover, rgba(128, 128, 128, 0.15));
+}
+
+.activePresetButton {
+  composes: presetButton;
+  background: var(--inspector-accent, #4c8dff);
+  color: #fff;
+  border-color: var(--inspector-accent, #4c8dff);
+}
+
 /* A lone numeric field is as wide as one field of a pair, so values line up. */
 /* Single numbers keep a pair's field width, so values line up down the panel. */
 .fieldContents > .controlRow:has(.numberInput),

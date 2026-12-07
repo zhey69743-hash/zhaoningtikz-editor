@@ -212,6 +212,11 @@ export type ComputeRequest = {
   inferSourceChanges?: boolean;
   renderViewBox?: SvgViewBox | null;
   /**
+   * Extra padding (in TeX points) for automatic figure bounds. When undefined
+   * the default (3pt) is used. Fixed bounds always render with 0 padding.
+   */
+  autoPaddingPt?: number;
+  /**
    * Span of an active canvas text-editing session. Structure is parsed with
    * this span neutralized so momentarily-invalid TeX (unmatched braces etc.)
    * cannot reshape the document while the user types; the span's real text
@@ -237,12 +242,23 @@ let revisionCounter = 0;
 let textEnginePromise: Promise<NodeTextEngine> | null = null;
 let resolvedTextEngine: NodeTextEngine | null = null;
 
-function resolveSvgPadding(parse: ParseTikzResult): number {
-  return resolveFigureBoundsFromFigure(parse.figure).mode === "fixed" ? 0 : 18;
+function resolveSvgPadding(parse: ParseTikzResult, autoPaddingPt: number | undefined): number {
+  return resolveFigureBoundsFromFigure(parse.figure).mode === "fixed" ? 0 : (autoPaddingPt ?? 3);
 }
 
-function computeSvgOptions(parse: ParseTikzResult, viewBox: SvgViewBox | null | undefined): EmitSvgOptions {
-  return { padding: resolveSvgPadding(parse), textSourceCoordinates: "layout", ...(viewBox == null ? {} : { viewBox }) };
+/**
+ * Resolve the SVG padding for a standalone scene figure (e.g. a repeat
+ * preview sub-scene) given the configured automatic padding. Such sub-scenes
+ * never carry fixed figure bounds, so the configured value is used directly
+ * (default 3pt).
+ */
+export function resolveSvgPaddingForScene(scene: SceneFigure, autoPaddingPt: number | undefined): number {
+  void scene;
+  return autoPaddingPt ?? 3;
+}
+
+function computeSvgOptions(parse: ParseTikzResult, viewBox: SvgViewBox | null | undefined, autoPaddingPt: number | undefined): EmitSvgOptions {
+  return { padding: resolveSvgPadding(parse, autoPaddingPt), textSourceCoordinates: "layout", ...(viewBox == null ? {} : { viewBox }) };
 }
 function withSourceFingerprint(options: EvaluateOptions, sourceFingerprint: string | undefined): EvaluateOptions {
   const next = { ...options };
@@ -406,7 +422,8 @@ async function computeSnapshotWithCache(request: ComputeRequest, revision: numbe
         request.inferSourceChanges ?? false,
         cache,
         work,
-        renderContext
+        renderContext,
+        request.autoPaddingPt
       );
       const snapshot: SessionSnapshot = {
         source: request.source,
@@ -507,7 +524,7 @@ async function computeSnapshotWithCache(request: ComputeRequest, revision: numbe
           options,
           hints: { trigger: "other" }
         }).semantic,
-      svgOptionsFromParse: (parse) => ({ ...computeSvgOptions(parse, request.renderViewBox), ...(renderContext && { padding: renderContext.padding }) }),
+      svgOptionsFromParse: (parse) => ({ ...computeSvgOptions(parse, request.renderViewBox, request.autoPaddingPt), ...(renderContext && { padding: renderContext.padding }) }),
       textEngine
     });
     phases.render = performance.now() - phaseStartedAt;
@@ -1112,7 +1129,7 @@ async function computeNestedTikzSnapshot(
       ...(documentLengths ? { documentLengths } : {}),
       ...(textColor ? { pictureOptions: `color=${textColor}` } : {}),
       ...(pictureStep.overlayVisibility ? { overlayVisibility: pictureStep.overlayVisibility } : {}) },
-    svgOptionsFromParse: (parse) => computeSvgOptions(parse, request.renderViewBox),
+    svgOptionsFromParse: (parse) => computeSvgOptions(parse, request.renderViewBox, request.autoPaddingPt),
     textEngine,
     ...((work) === undefined ? {} : { cooperative: work })
   });
@@ -1415,7 +1432,8 @@ async function computeSnapshotIncremental(
   inferChanges: boolean,
   cache: ComputeCache,
   work?: CooperativeWorkOptions,
-  renderContext?: TikzRenderContext
+  renderContext?: TikzRenderContext,
+  autoPaddingPt?: number
 ): Promise<{
   parse: ParseTikzResult;
   changedSourceIds: string[];
@@ -1511,7 +1529,7 @@ async function computeSnapshotIncremental(
   phaseStartedAt = performance.now();
   const svgReuse = incrementalStats.strategy === "incremental" ? buildSvgReuseHints(reusePreviousModel, affectedSourceIdsForReuse) : undefined;
   let svgResult = runTextRenderOperation(textScope, () => emitSvg(semanticResult.scene, {
-    ...computeSvgOptions(parseResult, renderViewBox),
+    ...computeSvgOptions(parseResult, renderViewBox, autoPaddingPt),
     ...(renderContext && { padding: renderContext.padding }),
     textEngine,
     ...(svgReuse === undefined ? {} : { reuse: svgReuse })
@@ -1553,7 +1571,7 @@ async function computeSnapshotIncremental(
     phaseStartedAt = performance.now();
     const flushedSvgReuse = incrementalStats.strategy === "incremental" ? buildSvgReuseHints(reusePreviousModel, affectedSourceIdsForReuse) : undefined;
     svgResult = runTextRenderOperation(textScope, () => emitSvg(semanticResult.scene, {
-      ...computeSvgOptions(parseResult, renderViewBox),
+      ...computeSvgOptions(parseResult, renderViewBox, autoPaddingPt),
     ...(renderContext && { padding: renderContext.padding }),
       textEngine,
       ...(flushedSvgReuse === undefined ? {} : { reuse: flushedSvgReuse })

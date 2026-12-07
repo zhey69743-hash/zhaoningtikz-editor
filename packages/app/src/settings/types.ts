@@ -36,6 +36,12 @@ export type CanvasSettings = {
    * Large scope buffers always fall back to the bar.
    */
   textEditPlacement: CanvasTextEditPlacement;
+  /**
+   * Extra padding (in TeX points) added around the content when figure
+   * bounds are in automatic mode. Fixed bounds always use 0 padding.
+   * Smaller values produce tighter figures for publication use.
+   */
+  autoPaddingPt: number;
 };
 
 export type AppSettings = {
@@ -93,7 +99,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
     handleSizePx: 9,
     zoomSpeed: 0.0045,
     snapHapticsEnabled: true,
-    textEditPlacement: "popup"
+    textEditPlacement: "popup",
+    autoPaddingPt: 3
   },
   colorPicker: {
     accuracy: "approximate"

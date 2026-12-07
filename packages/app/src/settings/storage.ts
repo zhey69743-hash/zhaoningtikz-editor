@@ -81,7 +81,8 @@ export function loadSettings(): AppSettings {
         handleSizePx: readOption(canvas.handleSizePx, CANVAS_HANDLE_SIZE_OPTIONS, DEFAULT_SETTINGS.canvas.handleSizePx),
         zoomSpeed: readNumber(canvas.zoomSpeed, DEFAULT_SETTINGS.canvas.zoomSpeed, CANVAS_ZOOM_SPEED_MIN, CANVAS_ZOOM_SPEED_MAX),
         snapHapticsEnabled: readBoolean(canvas.snapHapticsEnabled, DEFAULT_SETTINGS.canvas.snapHapticsEnabled),
-        textEditPlacement: readOption(canvas.textEditPlacement, ["popup", "bar"], DEFAULT_SETTINGS.canvas.textEditPlacement)
+        textEditPlacement: readOption(canvas.textEditPlacement, ["popup", "bar"], DEFAULT_SETTINGS.canvas.textEditPlacement),
+        autoPaddingPt: readNumber(canvas.autoPaddingPt, DEFAULT_SETTINGS.canvas.autoPaddingPt, 0, 72)
       },
       colorPicker: {
         accuracy: readOption(colorPicker.accuracy, ["approximate", "exact"], DEFAULT_SETTINGS.colorPicker.accuracy)

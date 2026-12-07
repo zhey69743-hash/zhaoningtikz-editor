@@ -411,6 +411,37 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                       <option value={0.0045} />
                     </datalist>
                   </div>
+
+                  <div className={css.settingRow}>
+                    <label className={css.settingLabel} htmlFor="setting-auto-padding">
+                      {t("Auto Padding")}
+                      <span className={css.settingDesc}>
+                        {t("Extra margin around content in automatic figure bounds mode (points).")}
+                      </span>
+                    </label>
+                    <div>
+                      <input
+                        id="setting-auto-padding"
+                        type="number"
+                        min={0}
+                        max={72}
+                        step={0.5}
+                        value={settings.canvas.autoPaddingPt}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          if (Number.isFinite(v)) updateCanvasSettings({ autoPaddingPt: Math.max(0, Math.min(72, v)) });
+                        }}
+                      />
+                      <span> pt</span>
+                      <div style={{ display: "flex", gap: 4, marginTop: 4 }}>
+                        {[0, 1, 3, 18].map((preset) => (
+                          <button key={preset} type="button" onClick={() => { updateCanvasSettings({ autoPaddingPt: preset }); }}>
+                            {preset}pt
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 <div className={css.resetRow}>

@@ -38,6 +38,7 @@ import { useProjectNamedColorSwatches } from "../../colors/project-named-colors"
 import { useEditorStore } from "../../store/store";
 import { getInspectorPropertyCapabilityStatus } from "../capabilities";
 import { t } from "../../i18n/t";
+import { useSettingsStore } from "../../settings/useSettingsStore";
 import { ColorPickerField } from "../ColorPicker";
 import { MULTI_ARRANGE_ACTIONS,type MultiArrangeAction } from "./arrange-actions";
 import { InspectorMultiSection,InspectorSingleSection } from "./InspectorSections";
@@ -145,6 +146,9 @@ export function InspectorPanel() {
     dispatch,
     getInspectorDescriptor
   });
+
+  const autoPaddingPt = useSettingsStore((s) => s.settings.canvas.autoPaddingPt);
+  const updateCanvasSettings = useSettingsStore((s) => s.updateCanvasSettings);
 
   const imageElementId = selectedSourceIds.length === 1 ? selectedSourceIds[0] : undefined;
   const imageSpan = useImageNodeSpan(imageElementId, inspectorSource, snapshot);
@@ -1802,7 +1806,54 @@ export function InspectorPanel() {
               </div>
             </div>
           </>
-        ) : null}
+        ) : (
+          <>
+            <div className={css.property}>
+              <div className={css.propertyLabel}>{t("Auto Padding")}</div>
+              <div className={css.controlRow}>
+                <input
+                  className={css.numberInput}
+                  type="number"
+                  aria-label={t("Auto padding in points")}
+                  min={0}
+                  max={72}
+                  step={0.5}
+                  value={formatNumber(autoPaddingPt)}
+                  onChange={(event) => {
+                    const parsed = Number(event.currentTarget.value);
+                    if (!Number.isFinite(parsed)) return;
+                    updateCanvasSettings({ autoPaddingPt: Math.max(0, Math.min(72, parsed)) });
+                  }}
+                />
+                <span className={css.unitLabel}>pt</span>
+              </div>
+              <div className={css.controlRow}>
+                {[0, 1, 3, 18].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={autoPaddingPt === preset ? css.activePresetButton : css.presetButton}
+                    onClick={() => { updateCanvasSettings({ autoPaddingPt: preset }); }}
+                  >
+                    {preset}pt
+                  </button>
+                ))}
+              </div>
+            </div>
+            {(() => {
+              const viewBox = snapshot.svg?.viewBox;
+              if (!viewBox) return null;
+              return (
+                <div className={css.property}>
+                  <div className={css.propertyLabel}>{t("Output Size")}</div>
+                  <div className={css.controlRow}>
+                    <span>{formatNumber(viewBox.width * CM_PER_PT)} × {formatNumber(viewBox.height * CM_PER_PT)} cm</span>
+                  </div>
+                </div>
+              );
+            })()}
+          </>
+        )}
       </>
     );
   }

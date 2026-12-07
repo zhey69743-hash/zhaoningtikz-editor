@@ -16,7 +16,7 @@ import { translateAppMenuDefinition } from "../i18n/menu";
 import { flushPendingWorkspaceSave, useEditorStore } from "../store/store";
 import { requestedDeckStep } from "../root-key";
 import { useWorkspaceListStore } from "../store/workspace-list-store";
-import { computeSnapshot, makeEmptySnapshot, deckPageCacheStats, type ComputeRequest, type ComputeResponse } from "../compute";
+import { computeSnapshot, makeEmptySnapshot, deckPageCacheStats, resolveSvgPaddingForScene, type ComputeRequest, type ComputeResponse } from "../compute";
 import { invalidateImageAssetPath } from "../image-asset-cache";
 import { useActiveDocumentAssetWatches } from "./useActiveDocumentAssetWatches";
 import { applyEditAction } from "@tikz-editor/core/edit/actions";
@@ -342,11 +342,12 @@ function EditorApp() {
         : null,
     dispatch: s.dispatch
   })));
-  const { uiFontSizePx, colorScheme, canvasInvert, language } = useSettingsStore(useShallow((s) => ({
+  const { uiFontSizePx, colorScheme, canvasInvert, language, autoPaddingPt } = useSettingsStore(useShallow((s) => ({
     uiFontSizePx: s.settings.general.uiFontSizePx,
     colorScheme: s.settings.general.colorScheme,
     canvasInvert: s.settings.general.canvasInvert,
-    language: s.settings.general.language
+    language: s.settings.general.language,
+    autoPaddingPt: s.settings.canvas.autoPaddingPt
   })));
   const platform = getActiveEditorPlatform();
   useClosedDocumentAssistantCleanup(platform.assistant);
@@ -902,7 +903,7 @@ function EditorApp() {
       }
       setRepeatPreviewModel(
         emitSvgModel(previewScene, {
-          padding: 18,
+          padding: resolveSvgPaddingForScene(previewScene, autoPaddingPt),
           viewBox: previewSvg.viewBox
         })
       );
@@ -915,7 +916,7 @@ function EditorApp() {
     return () => {
       cancelled = true;
     };
-  }, [activeDocumentFileRef, repeatModalState, snapshot.svg]);
+  }, [activeDocumentFileRef, repeatModalState, snapshot.svg, autoPaddingPt]);
 
   useEffect(() => {
     const scheduler = createSingleFlightScheduler<ComputeRequest, ComputeResponse>({
@@ -1005,7 +1006,8 @@ function EditorApp() {
       trigger,
       renderViewBox,
       textEditMaskSpan,
-      exactParse
+      exactParse,
+      autoPaddingPt
     },
     sourceChangeOrigin,
     dragKind: activeCanvasDragKind,
@@ -1016,7 +1018,7 @@ function EditorApp() {
     publishedDeckSnapshot
   }), [activeCanvasDragKind, activeDeckStep, activeDocumentFileRef, activeDocumentId, activeInspectorEditDocumentId,
     activeRootId, drawingLayerRootId, activeSourceScrubSourceId, canvasTextEditActive, changedSourceIds, exactParse, imageAssetRefreshToken,
-    lastEditPatchBaseRevision, lastEditPatches, renderViewBox, source, sourceChangeOrigin, sourceRevision, textEditMaskSpan, trigger, publishedDeckSnapshot]);
+    lastEditPatchBaseRevision, lastEditPatches, renderViewBox, source, sourceChangeOrigin, sourceRevision, textEditMaskSpan, trigger, publishedDeckSnapshot, autoPaddingPt]);
   useScheduledCompute(computeSchedulerRef, computeInput);
   useDeckNeighborPrewarm();
 

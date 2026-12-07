@@ -19,21 +19,22 @@
 | 0 | 基线固化（检查、文档、审计） | 完成，已提交 |
 | 1 | 应用身份（Zhaoning TikZ Editor / com.zhaoning.tikzeditor）+ 更新器禁用 | 完成，已提交 |
 | 2 | 简体中文界面（自建 i18n，settings 加 language） | 完成，已提交；范围冻结，遗留项见 fork-notes §阶段 2 后续优化清单 |
-| 3 | Windows 桌面构建与安装验证 | 完成（验收结果见本文 §阶段 3 验收结果）；lib.rs 修复在工作区待提交 |
+| 3 | Windows 桌面构建与安装验证 | 完成，已提交（`84db2cdb`）并推送；验收结果见本文 §阶段 3 验收结果 |
+| 4.1 | 科研绘图边界与留白优化（自动留白 18→3pt、可配置） | 完成，已提交并推送 |
 | 4 | 科研绘图模板与默认样式 | 顺延，未开始 |
 | 5 | 上游同步机制 | 顺延，未开始 |
 
 > 路线图调整（用户指示）：阶段 2 后优先做 Windows 桌面端构建与安装验证（原阶段 4），原阶段 3 模板与阶段 5 上游同步顺延。实用优先、适度开发，不追求过度完善。
 
-## 工作区状态（阶段 3 后）
+## 工作区状态（阶段 4.1 后）
 
-- **待提交（阶段 3 实质修复，1 文件）**：`apps/desktop/src-tauri/src/lib.rs` —— 移除 `tauri_plugin_updater::init()` 注册行（修复安装后启动 panic，见 §阶段 3 验收结果）
-- 文档更新：本文件 + `research/fork-notes.md` 阶段 3 记录
-- **产物（已保存至 `artifacts/desktop/`，gitignored）**：`Zhaoning TikZ Editor_1.3.0_x64-setup.exe`（14.2 MB 安装包）、`ZhaoningTikZEditor-1.3.0-portable.exe`（27.6 MB 便携版）
-- 已安装：`%LOCALAPPDATA%\Zhaoning TikZ Editor\`（卸载→重装已验证，供日常使用）
-- 阶段 1/2 全部改动已提交（`be982420` / `01536090`）
-- **已知幽灵差异（勿提交、勿恢复）**：`packages/lezer-tex/src/grammar/tex-parser{,.terms}.ts`、`packages/lezer-tikz/src/grammar/tikz-parser{,.terms}.ts`，以及 `packages/app/src/ui/examples/generated-chart-kind-previews.ts`、`generated-open-example-previews.ts` —— 均为纯 autocrlf 行尾状态，`git diff --numstat` 零内容差异（后者在阶段 2 测试运行后出现，同类成因）
-- stash：`stash@{0}` 为 GitHub Desktop 空 stash，保留不动
+- 阶段 4.1 已提交（11 文件：settings 2、compute 1、UI 4（含 css）、i18n 1、测试 1、文档 2）
+- **阶段 4.1 实际需求澄清（用户）**：主要目的是 PNG 导出外围留白小、插入 Word 视觉紧凑，不是严格物理尺寸控制；现有 auto padding 实现已满足，不做目标图幅控制/尺寸偏差提示/字号补偿
+- **PNG 导出一致性已验证**：PNG 直接用 `svgResult.viewBox`（含 padding），像素尺寸 = viewBox × dpi/72；144 DPI 下 3pt → 6px 白边，18pt → 36px；core 渲染实测 0/1/3/18pt 的 viewBox 严格线性（每边 padding 精确）
+- **产物（已保存至 `artifacts/desktop/`，gitignored）**：安装包 14.2 MB + 便携版 27.6 MB
+- 已安装：`%LOCALAPPDATA%\Zhaoning TikZ Editor\`（日常使用）
+- **已知幽灵差异（勿提交、勿恢复）**：4 个 grammar + 2 个 generated-preview 文件（纯 autocrlf 行尾，零内容差异）
+- stash：`stash@{0}` 空 stash，保留不动
 
 ## Windows 环境关键事实（Codex 必读）
 

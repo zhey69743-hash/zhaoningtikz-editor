@@ -143,7 +143,7 @@ mod macos_about {
     };
     use tauri::AppHandle;
 
-    const APP_DISPLAY_NAME: &str = "Zhaoning TikZ Editor";
+    const APP_DISPLAY_NAME: &str = "Zh TikZ Editor";
     const APP_AUTHOR: &str = "Dominik Peters";
     const APP_FORK_MAINTAINER: &str = "zhaoning (personal fork)";
     const APP_LICENSE: &str = "MIT";
@@ -2228,7 +2228,7 @@ async fn desktop_fetch_arxiv_source(id_or_url: String) -> Result<ArxivSourcePayl
     let id = extract_arxiv_id(&id_or_url)?;
     let url = format!("https://arxiv.org/src/{id}");
     let client = reqwest::Client::builder()
-        .user_agent("Zhaoning TikZ Editor desktop arXiv source import")
+        .user_agent("Zh TikZ Editor desktop arXiv source import")
         .build()
         .map_err(|error| error.to_string())?;
     let response = tokio::time::timeout(
@@ -3268,7 +3268,7 @@ pub fn run() {
     );
     if let Err(error) = portable::prepare(context.config()) {
         rfd::MessageDialog::new()
-            .set_title("Could Not Start Portable Zhaoning TikZ Editor")
+            .set_title("Could Not Start Portable Zh TikZ Editor")
             .set_description(&error)
             .set_level(rfd::MessageLevel::Error)
             .show();

@@ -11,10 +11,10 @@ describe("SignPath product metadata restrictions", () => {
     const peFiles = [...xml.matchAll(/<pe-file\s[^>]*>/g)].map(([element]) => element);
     expect(peFiles).toHaveLength(2);
     for (const element of peFiles) {
-      expect(element).toContain('product-name="Zhaoning TikZ Editor"');
+      expect(element).toContain('product-name="Zh TikZ Editor"');
       expect(element).toContain('product-version="${version}"');
     }
-    expect(xml).toContain('subject="Zhaoning TikZ Editor"');
+    expect(xml).toContain('subject="Zh TikZ Editor"');
     expect(xml).toContain('author="zhaoning"');
   });
 

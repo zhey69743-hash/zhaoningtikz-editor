@@ -279,6 +279,28 @@ npx vitest run --maxWorkers=2
 
 **收尾**：用户确认后提交（`feat: configurable auto figure-bounds padding defaulting to 3pt`）、推送 research、生成新版安装包；不开发模板库等无关功能。
 
+### 2026-12-07 阶段 4.2：应用更名 Zh TikZ Editor + 个人专属图标（完成，待打包）
+
+**决策**（用户）：应用显示名由 `Zhaoning TikZ Editor` 统一改为 `Zh TikZ Editor`；identifier（`com.zhaoning.tikzeditor`）、GitHub 仓库名、配置目录、版本号（1.3.0）均不变；保留原作者署名与 MIT。
+
+**改名清单**（显示文本，共 20 余处）：
+- 桌面配置：`tauri.conf.json` productName + 窗口 title；`tauri.windows.conf.json` / `tauri.macos.conf.json` title
+- Rust：`lib.rs` APP_DISPLAY_NAME / arXiv user_agent / portable 错误对话框标题；`portable.rs` 错误消息 ×2；`assistant.rs` MCP clientInfo title；`presentation.rs` 屏幕保持唤醒名
+- 桌面平台层：`adapter.ts` 默认窗口标题；`native-menu.ts` APP_DISPLAY_NAME；`bridge.ts` portable 更新 ZIP 文件名
+- 共享 UI：Toolbar（Web 标题）、AboutModal、UpdateModal、FileConflictModal、App.tsx（未更新提示/冲突提示/窗口标题三元）、`default-menu.ts` + `i18n/zh.ts`（About 菜单项）
+- web 壳：`apps/web/index.html` title
+- 发布元数据：`.signpath/artifact-configuration.xml` product-name/subject ×3；`test/signpath-config.spec.ts` 断言同步；`apps/desktop/e2e/bridge.spec.ts` URL 断言同步
+
+**防重复安装（NSIS）**：自定义模板 `windows/installer.nsi` 的卸载注册表键是 `${PRODUCTNAME}`，改名会导致新装被视为全新产品。已在 `.onInit`（SetContext 之后）加入旧名迁移：读旧名卸载项的 InstallLocation（回退 `%LOCALAPPDATA%\Zhaoning TikZ Editor`），存在 `uninstall.exe` 时 `ExecWait '"...\uninstall.exe" /S _?=...'` 静默卸载，并删除旧快捷方式与旧卸载键。旧卸载器不删 `%APPDATA%\com.zhaoning.tikzeditor`，配置与最近文件保留（阶段 3 已实测卸载保留配置）。MSI 未做迁移逻辑，升级时建议先卸载旧名版本。
+
+**图标**：用户提供 `Zhaoning-TikZ-Editor.ico`（7 帧 16/24/32/48/64/128/256，32bpp）→ 替换 `icons/icon.ico`（Windows 快捷方式/任务栏/窗口/exe 资源/NSIS 安装包共用）；`icons/icon.png` 由 ico 的 256×256 帧无损提取（About 面板 `include_bytes!` 使用）。原图比例与内容未修改。`icon.icns` 与各尺寸 png 未动（macOS/Linux/iOS 仍为旧图标，本次范围仅 Windows）。
+
+**验证**：tsc 主编译、eslint 生产门禁、signpath 配置测试；仓库内 `Zhaoning TikZ Editor` 残留仅存在于本文档、STATUS.md 历史验收记录与阶段 4.2 迁移说明中（有意保留）。
+
+**下次打包验收项**：安装包/开始菜单/快捷方式/窗口标题为 `Zh TikZ Editor`；旧名安装被静默移除（无重复安装/快捷方式）；配置与最近文件保留；图标在快捷方式/任务栏/窗口/安装包显示一致；便携版需重新构建（当前 artifacts 内为旧名旧版）。
+
+**范围约束**：未改 identifier/仓库/配置目录/版本号；未升级依赖；未全量测试；未重新打包；未改其他业务功能。
+
 ## 附：未决基线问题
 
 | # | 问题 | 影响面 | 状态与建议 |

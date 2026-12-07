@@ -6,10 +6,10 @@
 
 ## 快照信息
 
-- 更新时间：2026-12-07（阶段 4.1 完成，新版已安装验证）
+- 更新时间：2026-12-07（阶段 4.2 改名 Zh TikZ Editor + 图标替换完成，待打包）
 - 分支：`research`（origin = zhey69743-hash/zhaoningtikz-editor；upstream = DominikPeters/tikz-editor）
 - 基准：上游 master `208bf5dd`，版本 1.3.0
-- 已提交并推送：`17d9603d`（阶段 0）、`be982420`（阶段 1）、`01536090`（阶段 2）、`84db2cdb`（阶段 3）、`837c0600`（阶段 4.1）
+- 已提交并推送：`17d9603d`（阶段 0）、`be982420`（阶段 1）、`01536090`（阶段 2）、`84db2cdb`（阶段 3）、`837c0600`（阶段 4.1）、`5dfeffa0`（阶段 4.1 文档）
 - 当前 HEAD 与 origin/research 同步
 
 ## 当前进度
@@ -21,18 +21,21 @@
 | 2 | 简体中文界面（自建 i18n，settings 加 language） | 完成，已提交；范围冻结，遗留项见 fork-notes §阶段 2 后续优化清单 |
 | 3 | Windows 桌面构建与安装验证 | 完成，已提交（`84db2cdb`）并推送；验收结果见本文 §阶段 3 验收结果 |
 | 4.1 | 科研绘图边界与留白优化（自动留白 18→3pt、可配置） | 完成，已提交（`837c0600`）并推送 |
+| 4.2 | 应用更名为 **Zh TikZ Editor** + 个人专属图标 | 完成，待提交；待下次打包验证 |
 | 4 | 科研绘图模板与默认样式 | 顺延，未开始 |
 | 5 | 上游同步机制 | 顺延，未开始 |
 
 > 路线图调整（用户指示）：阶段 2 后优先做 Windows 桌面端构建与安装验证（原阶段 4），原阶段 3 模板与阶段 5 上游同步顺延。实用优先、适度开发，不追求过度完善。
 
-## 工作区状态（阶段 4.1 后）
+## 工作区状态（阶段 4.2 后，未提交）
 
-- 阶段 4.1 已提交（11 文件：settings 2、compute 1、UI 4（含 css）、i18n 1、测试 1、文档 2）
-- **阶段 4.1 实际需求澄清（用户）**：主要目的是 PNG 导出外围留白小、插入 Word 视觉紧凑，不是严格物理尺寸控制；现有 auto padding 实现已满足，不做目标图幅控制/尺寸偏差提示/字号补偿
-- **PNG 导出一致性已验证**：PNG 直接用 `svgResult.viewBox`（含 padding），像素尺寸 = viewBox × dpi/72；144 DPI 下 3pt → 6px 白边，18pt → 36px；core 渲染实测 0/1/3/18pt 的 viewBox 严格线性（每边 padding 精确）
-- **产物（`artifacts/desktop/`，gitignored）**：新版 `Zhaoning TikZ Editor_1.3.0_x64-setup.exe`（14.19 MiB，含留白功能）+ `Zhaoning TikZ Editor_1.3.0_x64_en-US.msi`（16.32 MiB）；`ZhaoningTikZEditor-1.3.0-portable.exe` 仍是阶段 3 构建（未含 4.1 留白功能，需要时用 tauri.portable.conf.json 重新构建）
-- 已安装：`%LOCALAPPDATA%\Zhaoning TikZ Editor\` —— 新版 NSIS 已覆盖旧版（2026-12-07 19:40 构建），验证通过：正常启动、用户配置保留（字号/中文界面/留白值）、最近绘图文件恢复、自动留白控件生效
+- **阶段 4.2 改名**：应用显示名统一为 `Zh TikZ Editor`（窗口标题/菜单/工具栏/About/网页端/桌面端/发布元数据/测试断言）；identifier、仓库名、配置目录、版本号保持不变
+- **图标**：`icons/icon.ico` 已替换为用户提供图标（7 帧：16/24/32/48/64/128/256，32bpp）；`icons/icon.png` 由 ico 的 256 帧无损提取（About 面板用）；`icon.icns` 未动（macOS 仍为旧图标，本次仅 Windows 范围）
+- **NSIS 旧名迁移**：`windows/installer.nsi` `.onInit` 增加检测——若存在旧名安装（注册表 Uninstall\Zhaoning TikZ Editor 或 `%LOCALAPPDATA%\Zhaoning TikZ Editor\uninstall.exe`），静默卸载并清理旧快捷方式/卸载键，避免重复安装；配置目录 `com.zhaoning.tikzeditor` 不受卸载影响
+- **待打包验证**（下次构建时）：安装包/快捷方式名称为 `Zh TikZ Editor`、旧名版本被静默移除、配置与最近文件保留、图标在快捷方式/任务栏/窗口/安装包一致
+- **当前已安装版本**仍是旧名 `%LOCALAPPDATA%\Zhaoning TikZ Editor\`（未重新打包，属预期）
+- **PNG 导出一致性已验证**（阶段 4.1）：PNG 直接用 `svgResult.viewBox`（含 padding），像素尺寸 = viewBox × dpi/72；144 DPI 下 3pt → 6px 白边，18pt → 36px；core 渲染实测 0/1/3/18pt 的 viewBox 严格线性（每边 padding 精确）
+- **产物（`artifacts/desktop/`，gitignored）**：`Zhaoning TikZ Editor_1.3.0_x64-setup.exe` + `.msi`（阶段 4.1 构建，旧名）；便携版为阶段 3 构建。均待下次打包后被新名产物取代
 - **已知幽灵差异（勿提交、勿恢复）**：4 个 grammar + 2 个 generated-preview 文件（纯 autocrlf 行尾，零内容差异）
 - stash：`stash@{0}` 空 stash，保留不动
 

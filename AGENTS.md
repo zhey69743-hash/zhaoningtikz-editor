@@ -64,7 +64,7 @@ I sometimes keep "dirty" files in the work tree, especially when they are draft 
 # Fork customization (zhaoningtikz-editor)
 
 This working tree is the **zhaoningtikz-editor** personal fork of DominikPeters/tikz-editor
-(rebranded "Zhaoning TikZ Editor", identifier `com.zhaoning.tikzeditor`, upstream updater
+(rebranded "Zh TikZ Editor", identifier `com.zhaoning.tikzeditor`, upstream updater
 disabled). It keeps the upstream architecture and MIT license; Dominik Peters remains the
 author of the original work, `zhaoning` is the fork maintainer.
 

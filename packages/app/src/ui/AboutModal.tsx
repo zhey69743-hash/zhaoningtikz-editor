@@ -37,7 +37,7 @@ export function AboutModal({ onClose }: AboutModalProps) {
           <img className={css.logo} src={appIcon} width={82} height={82} alt="" draggable={false} />
 
           <h2 id="about-title" className={css.title}>
-            <span className={css.titleStrong}>Zhaoning TikZ Editor</span>{" "}
+            <span className={css.titleStrong}>Zh TikZ Editor</span>{" "}
             <span className={css.titleQualifier}>Web</span>
           </h2>
 

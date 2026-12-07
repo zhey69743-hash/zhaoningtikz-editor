@@ -510,6 +510,21 @@ Function .onInit
 
   !insertmacro SetContext
 
+  ; Migrate from the previous product name so renaming the app does not leave a
+  ; duplicate installation, shortcuts or uninstall entry behind. The uninstaller
+  ; keeps %APPDATA%\com.zhaoning.tikzeditor, so settings and recent files survive.
+  ReadRegStr $R8 SHCTX "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhaoning TikZ Editor" "InstallLocation"
+  ${If} $R8 == ""
+    StrCpy $R8 "$LOCALAPPDATA\Zhaoning TikZ Editor"
+  ${EndIf}
+  IfFileExists "$R8\uninstall.exe" 0 legacy_migration_done
+    DetailPrint "Removing previous installation: $R8"
+    ExecWait '"$R8\uninstall.exe" /S _?=$R8'
+    Delete "$SMPROGRAMS\Zhaoning TikZ Editor.lnk"
+    Delete "$DESKTOP\Zhaoning TikZ Editor.lnk"
+    DeleteRegKey SHCTX "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zhaoning TikZ Editor"
+  legacy_migration_done:
+
   ${If} $INSTDIR == "${PLACEHOLDER_INSTALL_DIR}"
     ; Set default install location
     !if "${INSTALLMODE}" == "perMachine"

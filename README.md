@@ -2,7 +2,7 @@
 
 > **Fork notice (zhaoningtikz-editor):** This repository is a personal fork of
 > [DominikPeters/tikz-editor](https://github.com/DominikPeters/tikz-editor), customized
-> as **Zhaoning TikZ Editor**. All credit for the original editor belongs to Dominik
+> as **Zh TikZ Editor**. All credit for the original editor belongs to Dominik
 > Peters and contributors; this fork's local changes are documented in
 > [research/fork-notes.md](research/fork-notes.md). Both projects are MIT licensed.
 

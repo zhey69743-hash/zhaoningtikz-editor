@@ -171,7 +171,7 @@ export const ZH: Record<string, string> = {
   // ── Help menu ──────────────────────────────────────────────────────────────
   "Check for Updates...": "检查更新...",
   "Open PGF/TikZ Manual": "打开 PGF/TikZ 手册",
-  "About Zhaoning TikZ Editor Web": "关于 Zhaoning TikZ Editor Web",
+  "About Zh TikZ Editor Web": "关于 Zh TikZ Editor Web",
   "GitHub Repository": "GitHub 仓库",
   "Report an Issue...": "反馈问题...",
 

@@ -518,7 +518,7 @@ function EditorApp() {
         setShowUpdateModal(true);
         return;
       }
-      await showNativeMessage("Zhaoning TikZ Editor", "You're up to date.", "info");
+      await showNativeMessage("Zh TikZ Editor", "You're up to date.", "info");
     } catch (error) {
       await showNativeMessage(
         "Update Check Failed",
@@ -1669,7 +1669,7 @@ function EditorApp() {
           if (existing.dirty && existing.source !== resolved.source) {
             // Preserve in-progress visual edits when another app opens the same
             // file. Its line numbers may refer to a different disk revision.
-            if (opened.sourceLine !== undefined) globalThis.alert("This file already has unsaved changes in Zhaoning TikZ Editor. Save or resolve those changes before selecting a figure from another editor.");
+            if (opened.sourceLine !== undefined) globalThis.alert("This file already has unsaved changes in Zh TikZ Editor. Save or resolve those changes before selecting a figure from another editor.");
             return;
           }
           if (existing.source !== resolved.source) dispatch({ type: "REPLACE_DOCUMENT_SOURCE_FROM_DISK",
@@ -1695,10 +1695,10 @@ function EditorApp() {
   useEffect(() => {
     getActiveEditorPlatform().window?.setDocumentState?.({
       title: platform.id.startsWith("desktop")
-        ? "Zhaoning TikZ Editor"
+        ? "Zh TikZ Editor"
         : platform.id.startsWith("ipad")
-          ? "Zhaoning TikZ Editor for iPad"
-          : "Zhaoning TikZ Editor Web",
+          ? "Zh TikZ Editor for iPad"
+          : "Zh TikZ Editor Web",
       dirty: snapshot.source !== source
     });
   }, [platform.id, snapshot.source, source]);

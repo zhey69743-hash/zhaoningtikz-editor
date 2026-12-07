@@ -34,13 +34,13 @@ pub fn prepare(config: &tauri::Config) -> Result<(), String> {
 fn prepare_data_directory(directory: &Path) -> Result<(), String> {
     std::fs::create_dir_all(directory).map_err(|error| {
         format!(
-            "Could not create {}: {error}. Move Zhaoning TikZ Editor to a writable folder.",
+            "Could not create {}: {error}. Move Zh TikZ Editor to a writable folder.",
             directory.display()
         )
     })?;
     tempfile::NamedTempFile::new_in(&directory).map_err(|error| {
         format!(
-            "Portable data folder {} is not writable: {error}. Move Zhaoning TikZ Editor to a writable folder.",
+            "Portable data folder {} is not writable: {error}. Move Zh TikZ Editor to a writable folder.",
             directory.display()
         )
     })?;

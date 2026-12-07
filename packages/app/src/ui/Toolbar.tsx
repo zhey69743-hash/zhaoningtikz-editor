@@ -434,7 +434,7 @@ export function Toolbar({ updateChip = null, onPresentationOptions, onRunCommand
       {showAppTitle ? (
         <>
           <span className={css.title}>
-            Zhaoning TikZ Editor <span className={css.titleQualifier}>Web</span>
+            Zh TikZ Editor <span className={css.titleQualifier}>Web</span>
           </span>
           <div className={css.separator} />
         </>

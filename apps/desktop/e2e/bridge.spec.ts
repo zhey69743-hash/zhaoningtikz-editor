@@ -101,7 +101,7 @@ describe("default desktop bridge", () => {
     const bridge = createDefaultBridge();
     await expect(bridge.checkForUpdate?.()).resolves.toEqual({
       version: "0.7.0", currentVersion: "0.6.0",
-      downloadUrl: "https://github.com/zhey69743-hash/zhaoningtikz-editor/releases/download/app-v0.7.0/Zhaoning.TikZ.Editor_0.7.0_x64-portable.zip"
+      downloadUrl: "https://github.com/zhey69743-hash/zhaoningtikz-editor/releases/download/app-v0.7.0/Zh.TikZ.Editor_0.7.0_x64-portable.zip"
     });
     await expect(bridge.installUpdate?.(() => {})).rejects.toThrow("Portable updates must be downloaded");
     expect(mocks.downloadAndInstall).not.toHaveBeenCalled();

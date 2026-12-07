@@ -382,7 +382,7 @@ export function createDefaultBridge(): DesktopBridge {
             ...(update.date === undefined ? {} : { date: update.date }),
             ...(update.body === undefined ? {} : { body: update.body }),
             ...(downloadOnly ? {
-              downloadUrl: `https://github.com/zhey69743-hash/zhaoningtikz-editor/releases/download/app-v${encodeURIComponent(update.version)}/Zhaoning.TikZ.Editor_${encodeURIComponent(update.version)}_x64-portable.zip`
+              downloadUrl: `https://github.com/zhey69743-hash/zhaoningtikz-editor/releases/download/app-v${encodeURIComponent(update.version)}/Zh.TikZ.Editor_${encodeURIComponent(update.version)}_x64-portable.zip`
             } : {})
           }
         : null;

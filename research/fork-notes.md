@@ -1,0 +1,184 @@
+# zhaoningtikz-editor 二次开发笔记（fork-notes）
+
+> 本文档为 fork 定制开发的基线记录，随开发推进持续更新。
+> 位置：`research/fork-notes.md`（已验证 `git check-ignore` 返回未忽略，可正常纳入版本管理；不修改上游 `.gitignore`）。
+
+## 1. 项目来源与基准版本
+
+| 项 | 值 |
+|---|---|
+| 上游（原作者） | https://github.com/DominikPeters/tikz-editor.git（remote: `upstream`） |
+| 本 fork（origin） | https://github.com/zhey69743-hash/zhaoningtikz-editor.git |
+| 基准版本 | 上游 `master`，版本 1.3.0（`apps/desktop/src-tauri/tauri.conf.json` 与各 package.json 中的 version） |
+| 基准提交 | `208bf5dd` "Record reviewed Beamer poster option writes" |
+| 工作分支 | `research`（基于上游 master 创建） |
+| 许可证 | MIT（保留，根 `package.json` 与上游 LICENSE 均不得移除） |
+
+## 2. 技术架构
+
+npm workspaces monorepo（TypeScript + React 19 + Vite 6 + CodeMirror 6 + Tauri v2/Rust）：
+
+- `packages/core`：渲染管线 parser → semantic（场景图）→ svg → render；含 `export/`、`beamer/`、`capabilities/` 能力矩阵。运行时依赖极轻（lezer、harfbuzzjs、xml-formatter）。
+- `packages/app`：平台无关共享 React UI（编辑器、菜单、设置、平台抽象层）。Web 与桌面共享此包，UI 中文化只需改这里。
+- `packages/lezer-tex` / `lezer-tikz` / `lang-tikz`：CodeMirror 语法 grammar（源码与生成产物均入库）。
+- `apps/web`：浏览器壳（Vite），Playwright e2e、性能 profiling。
+- `apps/desktop`：Tauri v2 桌面壳；Rust 侧独有能力：原生文件对话框、系统剪贴板、本地 LaTeX→PDF（`src-tauri/src/latex_pdf.rs`）、自动更新器、AI 助手、便携版。
+- `apps/ipad` / `apps/landing`：iOS 壳与官网。
+- `pgf-docs` / `pgf-src`：本地未入库的 PGF 参考（缺失时 corpus 测试自动跳过）。
+
+平台适配：`packages/app/src/platform/types.ts` 定义 `PlatformPersistence` / `PlatformClipboard` / `PlatformFileApi` 等接口，web/desktop 各自实现。
+
+设置持久化：`packages/app/src/settings/storage.ts`，localStorage 键 `tikz-editor:settings`，带类型校验与未知字段回退默认值的合并逻辑——是后续加 `language`、`customStyles` 字段的扩展点。
+
+导出机制：`packages/app/src/ui/export-commands.ts`（SVG 序列化下载；PNG 走浏览器 canvas；web PDF 走 jspdf；桌面 PDF 走本地 TeX 编译）。
+
+## 3. 本地开发环境与运行命令
+
+环境：Windows（PowerShell 5）+ Node.js v24 + npm workspaces。
+
+```bash
+npm run typecheck      # tsc 全仓 + coordinate typing guard + strict-packages（见第 7 节 Windows 问题）
+npm run lint:prod      # 生产 lint 门禁（见第 7 节 Windows 引号问题）
+npm test               # 全量 vitest（含 grammar 生成）
+npm run test:capabilities
+npm run test:corpus    # 需本地 pgf-docs，缺失时跳过
+npm run build          # 构建 core 各包
+npm run dev:web        # 网页端开发
+npm run build:desktop  # Tauri 桌面打包（需 Rust 工具链，本机尚未构建过）
+```
+
+### 测试内存策略（32GB 内存机器实测约束）
+
+全量 vitest 默认按 CPU 核心数启动 worker（本机约 20+ fork），内存占用超 90%。**不修改 vitest.config.ts**（上游刻意并行跑渲染/fuzz 重文件），改用临时 CLI 参数：
+
+```bash
+npx vitest run --maxWorkers=2
+```
+
+- **轻量化增量开发模式（阶段 0 收尾确立）**：日常修改只跑针对性测试（`npx vitest run test/<file>.spec.ts`），**不默认运行全量测试**
+- 重要版本发布前：才跑全量测试（限 2 worker、后台执行；阶段 0 实测 2 worker 全量仍耗时过长，届时可分批跑目录）
+- 若本次无实质性代码修改，不重复执行构建与全量检查
+- 严禁同时执行多个构建/测试重任务；先完成构建再跑渲染对比
+- 重产物一律放 `artifacts/`（已 gitignore）
+
+### 已知 Windows 环境问题（阶段 0 实测）
+
+1. **`npm run typecheck` 的 coordinate typing guard 在 Windows 上误报**（上游 bug）：
+   `scripts/check-coordinate-typing.mjs` 用正斜杠常量做豁免比较，而 Windows `path.relative()` 返回反斜杠路径，导致 `packages/core/src/text/tex/coordinates.ts` 与 `source-coordinates.ts`（合法的坐标构造函数文件）被误判。
+   建议（未实施）：脚本内将 `relativePath` 归一化为正斜杠（一行工具链修复）。
+2. **`npm run lint:prod` 因单引号 glob 在 cmd 下不剥离而匹配不到文件**（上游 bug，仅 Windows）：
+   验证方式（已实测通过，代码 lint 干净）：
+   ```powershell
+   npx eslint "packages/*/src/**/*.{ts,tsx}" "apps/*/src/**/*.{ts,tsx}" --cache --cache-location node_modules/.cache/eslint/prod/ --cache-strategy content --max-warnings=0
+   ```
+   建议（未实施）：升级 npm `script-shell` 为 bash，或与上游沟通引号写法；不擅自改 package.json。
+
+## 4. 分支管理规则
+
+- `research`：当前定制开发分支，所有二次开发在此进行
+- `master`：跟随上游 master 的同步基线（不要在 master 上直接开发）
+- remote：`origin` = 本 fork（zhey69743-hash/zhaoningtikz-editor），`upstream` = 原作者仓库
+- 存在一条历史 stash：`stash@{0}: On master: !!GitHub_Desktop<master>`（GitHub Desktop 于 2026-12-07 创建的**空 stash**，无内容差异，保留不动）
+- 提交/推送/发布均须用户明确指示，不擅自操作
+
+## 5. 二次开发原则
+
+1. **保留架构与 MIT 许可证**；README 顶部注明 fork 致谢（待做）。
+2. **增量开发，避免重构**：新增文件承载定制（i18n 字典、模板、配置），上游文件只做最小侵入接线。
+3. **不擅自升级依赖**（阶段 0 audit 只记录不修复）；**不升级依赖**即不执行 `npm audit fix`。
+4. 修改 `packages/core` 渲染语义前，先对照 `pgf-docs`/`pgf-src` 确认 PGF 行为，不臆测 TikZ 语义。
+5. 修 bug 加回归测试；能力矩阵变更三件套同步更新（`feature-ids.ts` / `matrix.ts` / `registries.ts`）。
+6. 产物报告进 `artifacts/`，不入库。
+7. 桌面端身份必须剥离上游：`identifier`（现为 `com.tikz.editor`）、`productName`、updater pubkey/endpoints（现指向 tikz.dev）——发布前必须处理。
+
+## 6. 功能开发路线图
+
+- **阶段 0（本次）**：基线固化——分支/工作区确认、typecheck/lint/test/build 记录、audit 分析、本文档建设
+- **阶段 1**：应用身份与更新器剥离（productName / identifier / updater；README fork 声明）
+- **阶段 2**：简体中文界面——新建 `packages/app/src/i18n/`（zh.ts + en fallback，不引入新依赖）；settings 增加 `language` 字段；接入顺序：菜单 → 设置面板 → 工具栏/右键菜单 → 导出/示例对话框；每批跑 lint + 针对性测试 + e2e 验证（测试多用 data-testid，文案断言风险可控）
+- **阶段 3**：科研绘图模板与默认样式——新增 `packages/app/src/templates/research-templates.ts` 注册进"打开示例"目录（`packages/app/src/ui/examples/open-example-catalog.ts`）；settings 扩展 `customStyles` 持久化
+- **阶段 4**：Windows 桌面打包验证——本地 `npm run build:desktop`，实测 NSIS/MSI 安装与 LaTeX PDF 导出
+- **阶段 5**：上游同步机制——`git fetch upstream` → merge `upstream/master` → 按"接线点清单"核对冲突 → 全量回归
+- **阶段 6（发布前）**：安全检查——执行 6.1 清单
+
+### 6.1 发布前安全检查清单（正式发布前必须执行；当前暂不升级依赖）
+
+以下 4 项为**运行时依赖**漏洞（随 web/desktop 产物分发，均在 `packages/app` dependencies）：
+
+| 包 | 声明版本 | 严重度 | 受影响区间 | 用途 |
+|---|---|---|---|---|
+| jspdf | ^4.2.0 | critical | <=4.2.0 | web 端 PDF 导出 |
+| pdfjs-dist | ^6.1.200 | high | >=5.6.83 <6.2.108 | PDF 导入 |
+| svgo | ^4.0.1 | high | 4.0.0 - 4.0.2 | SVG 导出优化 |
+| mathlive | ^0.107.1 | moderate | <=0.109.2 | 数学公式输入 |
+
+处置原则：
+1. 优先随上游升级跟进（fork 单方面改 `packages/app/package.json` 会与上游合并冲突）。
+2. 发布前若上游仍未修复，评估 fork 内单独升级（选 minor/patch 区间修复版），并补跑导出/公式相关针对性回归。
+3. 传递依赖 dompurify(high)、nanoid(high)、lodash(high) 可能进入打包产物，发布构建后用 `npx vite build` 产物核对实际包含项。
+4. 每次发布前重新跑 `npm audit --json` 比对本表是否有过期条目。
+
+## 7. 后续修改记录（Append-only）
+
+### 2026-12-07 阶段 0：基线固化
+
+**Git 状态**：分支 `research`；工作区干净（无修改、无未跟踪非忽略文件）；暂存区空。
+
+**检查结果**：
+
+| 检查 | 结果 | 说明 |
+|---|---|---|
+| `npm run typecheck` | ❌ 失败 | tsc 编译本身通过；失败于 coordinate typing guard 的 **Windows 路径豁免失效**（见第 3 节问题 1，上游 bug） |
+| `npm run lint:prod` | ⚠️ 脚本失败，代码通过 | Windows cmd 不剥离单引号 glob（见第 3 节问题 2）；直接调用 eslint 实测 exit 0，代码干净 |
+| `npm test`（--maxWorkers=2） | ⏹ 手动中止，**未完成，不视为测试通过** | 中止前已运行部分全部 ✓（数百个 spec，含 pgfplots oracle 179 tests、pgf-number-format 2298 tests 等），无任何失败；因 2 worker 全量耗时过长，经确认提前停止 |
+| `npm run build` | 跳过 | 本阶段无实质代码修改，此前 `npm run build` 已成功（`packages/core/dist` 存在且网页端运行正常），按"无修改不重复构建"原则跳过 |
+| `npm audit` | 49 条 | 见下方分析 |
+
+**npm audit 结论（只记录，不修改依赖）**：
+- **运行时依赖**（随 web/desktop 产物分发，packages/app dependencies 命中 4 项）：
+  - `jspdf ^4.2.0` — critical（`<=4.2.0`，当前版本即在受影响区间）— web 端 PDF 导出用
+  - `pdfjs-dist ^6.1.200` — high（`>=5.6.83 <6.2.108`）
+  - `svgo ^4.0.1` — high（`4.0.0 - 4.0.2`）
+  - `mathlive ^0.107.1` — moderate（`<=0.109.2`）
+  - 另有传递依赖 dompurify(high)、nanoid(high)、lodash(high) 可能进入打包产物，需在阶段 1 用 `npx vite build` 后核对 bundle 实际包含项
+- **开发/工具链依赖**（vite、vitest/tinypool、eslint 系、webdriverio、playwright 生态、postcss、undici、zod 等）：不影响发布产物；web 漏洞仅影响 dev server 场景
+- 处置策略：全部 `fixAvailable=yes` 但按约束**不执行 `npm audit fix`**；优先随上游升级跟进（fork 单方面升版本会和上游 package.json 冲突）；jspdf critical 建议后续阶段单独评估升级到 >4.2.0
+- `packages/core` 运行时依赖（lezer、harfbuzzjs、xml-formatter）**全部干净**
+
+**上游同步注意事项（接线点清单，冲突高发区）**：
+1. `packages/app/src/app-menu/default-menu.ts` — 菜单接线
+2. `packages/app/src/settings/`（types.ts / storage.ts / useSettingsStore.ts）— language/customStyles 字段
+3. `packages/app/src/ui/export-commands.ts` — 导出定制
+4. `packages/app/src/ui/examples/open-example-catalog.ts` — 模板注册
+5. `apps/desktop/src-tauri/tauri.conf.json` + `tauri.windows.conf.json` — 身份/更新器/安装器
+6. `scripts/check-coordinate-typing.mjs` — 若实施 Windows 修复
+7. 根 `package.json` scripts — 若调整引号写法
+
+同步流程：`git fetch upstream` → `git merge upstream/master`（在 research 分支）→ 对照上述清单逐个核对 → `npm run typecheck` + `npm test` + `npm run test:capabilities` 全量回归（限 2 worker）。
+
+### 2026-12-07 调整：文档迁移与基线补充
+
+1. **fork-notes.md 迁移**：`docs/fork-notes.md` → `research/fork-notes.md`（`/docs` 被上游 `.gitignore` 忽略，`research/` 已验证不被忽略，文件纳入版本管理）。
+2. **grammar 生成文件出现行尾"幽灵修改"**：`npm run generate:grammar` 重新生成后，4 个已跟踪文件显示 M 状态——
+   `packages/lezer-tex/src/grammar/tex-parser.ts`、`tex-parser.terms.ts`、`packages/lezer-tikz/src/grammar/tikz-parser.ts`、`tikz-parser.terms.ts`。
+   `git diff --numstat` 无实质内容差异；根因是本机 `core.autocrlf=true` 与上游 LF 提交的行尾状态冲突（生成器写出 LF，git 认为下次 touch 会转 CRLF）。
+   **结论：非实质修改，无内容差异。** 处置：暂保留原样（提交时 git 自动归一化为 LF，不影响仓库内容）；不擅自 checkout 恢复；不建议为此修改上游 .gitattributes。
+3. Windows typecheck / lint:prod 兼容性问题及已验证的替代命令见第 3 节；按决策**暂不修改上游检查脚本**。
+4. 4 项运行时依赖漏洞列为正式发布前安全检查事项（见 6.1），当前不升级依赖。
+
+### 2026-12-07 阶段 0 收尾
+
+1. **全量测试中止**：`npx vitest run --maxWorkers=2` 运行约 25 分钟后经确认手动停止。中止前已完成的数百个 spec **全部通过、零失败**（覆盖 tex 排版/数学/语义/beamer/pgfplots oracle/export 等）。**全量测试未完成，不视为测试通过**；基线以"lint 干净 + tsc 编译通过 + 大样本针对性测试通过"记录。
+2. **构建决策**：本阶段无实质代码修改，沿用此前成功的构建结果（网页端已运行验证），不重复 build。
+3. **提交**：仅提交 `research/fork-notes.md`；4 个 grammar 行尾幽灵文件（零内容差异）与任何自动生成文件不混入本次提交。
+4. **模式确立**：阶段 0 结束，转入轻量化增量开发——按实际修改功能执行针对性测试，不默认全量。
+
+## 附：未决基线问题
+
+| # | 问题 | 影响面 | 状态与建议 |
+|---|---|---|---|
+| 1 | coordinate guard Windows 路径 bug → `npm run typecheck` 失败 | 阻塞 typecheck 门禁 | 待用户确认后实施 1 行工具链修复（路径分隔符归一化）；在此之前 typecheck 以"tsc 编译通过、guard 误报"口径记录 |
+| 2 | package.json 脚本单引号 glob → lint:prod 等 script 在 Windows cmd 失配 | 开发体验；不影响代码质量 | **已决策**：记录替代命令（第 3 节），暂不修改上游脚本 |
+| 3 | jspdf 等 4 个运行时依赖漏洞 | web/desktop 产物安全性 | **已决策**：列为发布前安全检查（6.1），当前不升级 |
+| 4 | updater 指向原作者域名 | 发布行为正确性 | 阶段 1 剥离（已列入路线图） |
+| 5 | grammar 4 文件行尾幽灵修改（M 状态、无内容差异） | 基线整洁度 | **已决策**：保留原样，提交时自动归一化；不擅自恢复，不改 .gitattributes |

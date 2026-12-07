@@ -315,6 +315,24 @@ npx vitest run --maxWorkers=2
 
 **个人科研基准版（2026-12-07）**：阶段 4.2 收尾提交（含文档）打标签 `research-v0.1.0` 并推送；项目状态定为"个人日常使用阶段，按需迭代"。后续不主动增加功能、不扩大范围，只按实际科研绘图需求做增量、最小修改。待办（NSIS 迁移引号修复、残余品牌文字、依赖安全、coordinate guard、Windows About 入口、`D:\TikZ Editor` 旧安装）集中记录在 `research/STATUS.md` §后续待办（暂不修复）。本轮未改业务代码、未重新编译打包、未执行额外测试、未准备内测发布包；最新安装包/便携版、上一版备份、编译缓存均保留。
 
+### 2026-12-07 阶段 4.3：修复 PNG 导出 DPI 元数据（完成，待提交/打包）
+
+**问题**：PNG 导出走 `renderPngExport`（`packages/app/src/ui/export-commands.ts`，网页端与桌面端共用），用 `canvas.toBlob` 生成 PNG；该产物不含 `pHYs` chunk，Windows/Word 读取时默认按 96 DPI。用户选 600 DPI 导出，像素尺寸正确（按 600/72 放大），但文件分辨率仍 96 DPI，导致 Word 按 96 DPI 反推的物理尺寸被放大。
+
+**修复**：新增 `packages/app/src/ui/png-dpi-metadata.ts`（纯字节函数，无 DOM 依赖）：
+- `crc32(bytes)`：标准 CRC-32（IEEE 802.3，poly 0xEDB88320）
+- `dpiToPixelsPerMeter(dpi)`：`round(dpi / 0.0254)`（1 英寸 = 0.0254 m）
+- `injectPngDpiChunk(pngBytes, dpi)`：校验 PNG 签名后，在 IHDR 后插入 `pHYs` chunk（length=9、X/Y ppm、unit=1 米、CRC 覆盖 type+data）；若已含 `pHYs` 则原地替换 data+CRC（长度固定 9），非法输入/无 IHDR 时返回原字节不抛错
+
+`renderPngExport` 在 `canvas.toBlob` 后调用 `addPngDpiMetadata(blob, dpi)` 注入；读取 blob 字节优先 `blob.arrayBuffer()`，缺失时回退 `FileReader`，任何失败降级返回原 blob，不破坏导出。`blob.type` 回退用 `PNG_EXPORT_MIME_TYPE`（新增 import）。
+
+**验证**（针对性，非全量）：
+- 单元测试 `test/png-export-dpi.spec.ts` 16 项：ppm 换算（96→3780/300→11811/600→23622/1200→47244）、`pHYs` 字节与 CRC 一致性、替换不重复、非法输入降级、同 viewBox 不同 DPI 物理尺寸一致（相对误差 < 2%）
+- 系统读回：测试写盘 `artifacts/png-dpi-verification/export-{96,300,600,1200}dpi.png`，`System.Drawing` 读回 96.01/300.00/600.00/1200.00 DPI，均正确
+- 回归：`test/png-export.spec.ts` + `export-cancellation/ownership/surface-lifecycle` 共 37 项通过；eslint（改动文件）、tsc 主编译通过
+
+**范围约束**：未改像素尺寸计算（仍 `ceil(viewBox × dpi/72)`）、Auto 模式、外围留白、透明背景、图形渲染逻辑；未引入新依赖（纯手写 CRC32/chunk）；未全量测试；未提交、未打包。
+
 ## 附：未决基线问题
 
 | # | 问题 | 影响面 | 状态与建议 |
@@ -324,3 +342,25 @@ npx vitest run --maxWorkers=2
 | 3 | jspdf 等 4 个运行时依赖漏洞 | web/desktop 产物安全性 | **已决策**：列为发布前安全检查（6.1），当前不升级 |
 | 4 | updater 指向原作者域名 | 发布行为正确性 | **已处理**（阶段 1）：updater 配置移除、API 条件注册、URL 改指 fork；重新启用见阶段 1 记录第 3/7 条 |
 | 5 | grammar 4 文件行尾幽灵修改（M 状态、无内容差异） | 基线整洁度 | **已决策**：保留原样，提交时自动归一化；不擅自恢复，不改 .gitattributes |
+
+### 2026-12-07 阶段 4.3：独立代码审查与交接收尾（未提交、未打包）
+
+**审查结论**：TRAE 原实现的核心方案正确：在网页/桌面共用的 `renderPngExport` 编码后插入或替换 PNG `pHYs`，使用 `round(dpi / 0.0254)`、米单位及正确 CRC；不改变像素尺寸、Auto、留白、透明背景或渲染。原实现仍有异常输入边界与资源释放时机的问题，不能表述为完全无缺陷。前文“Canvas 产物不含 pHYs”是过强概括：编码器也可能写默认分辨率，关键问题是未按用户所选 DPI 写入。
+
+**独立审查实际补强**：
+1. `packages/app/src/ui/png-dpi-metadata.ts`：验证首个 IHDR 长度、各块边界、pHYs 长度/位置/重复、IDAT/IEND 完整性及 DPI 有效范围；异常输入原样返回，避免越界或覆盖相邻块。替换在副本上进行，不修改输入；此函数不是通用 PNG 解码器，不逐一校验原图所有 CRC/压缩数据。
+2. `packages/app/src/ui/export-commands.ts`：Canvas 编码完成后先在 finally 中释放画布，再读取 blob 并注入元数据，避免高 DPI 导出的大画布在后处理期间继续占用内存。读取/注入失败仍回退原 blob。
+3. `test/png-export-dpi.spec.ts`：使用 Node zlib CRC 作独立校验，补异常长度、截断和不可用 DPI；经真实共享导出函数配合模拟 Canvas 生成 PNG，读取 IHDR/pHYs 验证四档 DPI 的物理尺寸取整界限，并断言读 blob 前画布已经释放。原有 `test/web/export-surface-lifecycle.spec.ts` 复用验证，未修改。
+
+**已经完成的验证（沿用本轮已有记录，本次文档收尾未重新执行）**：
+- TRAE 初版 DPI 测试 16 项通过；`test/png-export.spec.ts`、`test/web/export-cancellation.spec.ts`、`test/web/export-ownership.spec.ts`、`test/web/export-surface-lifecycle.spec.ts` 共 37 项通过。
+- 独立审查补强后 `test/png-export-dpi.spec.ts` 25 项与生命周期测试 5 项，共 30 项通过；改动文件 ESLint 与 tsc 主编译通过。以上批次有重叠，不累加为独立测试总数；未执行全量测试，也不宣称完整 typecheck 脚本通过（Windows guard 已知问题仍在）。
+- `artifacts/png-dpi-verification/export-{96,300,600,1200}dpi.png` 四个文件存在，均为 1×1 元数据样例；已有 System.Drawing 读回结果约 96.01/300/600/1200 DPI。它们不是实际科研图导出，不等于 WebView2 或 Word 验收。物理尺寸测试使用模拟 Canvas，真实保存与 Word 插图仍待新版安装后验证。
+
+**本次文档收尾实际修改**：仅 `research/STATUS.md` 和本文件。STATUS 补齐审查结论、准确验证边界、提交/构建/安装条件与 Git 清单，删除重复品牌段落，并区分阶段 4.2 历史收尾与当前状态；本文件追加记录，保留历史。
+
+**Git 快照**：分支 `research`；HEAD 与本地 `origin/research` 都是 `4fc82ed0`，附注标签 `research-v0.1.0` 解引用也指向该提交。本次未 fetch。已跟踪未暂存：`packages/app/src/ui/export-commands.ts`、两份 research 文档；未跟踪：`packages/app/src/ui/png-dpi-metadata.ts`、`test/png-export-dpi.spec.ts`、`.trae/rules/git-commit-message.md`。暂存区空，stash 保留，当前状态未列出历史 6 个行尾幽灵文件。`.trae` 规则占位文件不属于 PNG 功能，默认排除；artifacts 验证产物不纳入提交。
+
+**未决风险与后续边界**：元数据注入异常时回退会保留导出，但不能保证所选 DPI 写入；ppm 整数化及像素向上取整存在小幅误差。阶段 4.3 尚未构建、安装，现有安装包仍是阶段 4.2。NSIS 迁移、残余品牌、依赖安全、Windows guard 等历史问题继续暂缓，未修改相关代码。特别更正阶段 4.2 历史迁移分析：独立源码审查发现 `InstallLocation` 写入带引号路径，直接拼接会导致存在性检查失败；此前建议给 `_?=` 参数加引号不应继续采用。以 STATUS 当前待办为准：规范化路径、保留末尾无引号 `_?=$R8`、在实际安装开始后迁移并检查退出结果；本次不实施。
+
+**接管决策**：PNG 改动具备代码提交准备条件，用户授权后仅纳入 3 个代码/测试文件与 2 份文档；当前暂不提交或推送。可在后续授权后进入构建验证，不等于构建已成功。安装需先有包含 4.3 的新包，并明确既有安装器待办的处理范围，再完成真实导出/Word 验收。不得自行顺带修复历史待办、升级依赖或重复已完成测试。本次只核对文件/Git 并更新文档，未运行测试、构建或安装。

@@ -2,12 +2,14 @@ import {
   createStandaloneLatexExportArtifact,
   createPdfExportArtifact,
   createPngExportArtifact,
-  createSvgExportArtifact
+  createSvgExportArtifact,
+  PNG_EXPORT_MIME_TYPE
 } from "@tikz-editor/core/export/index";
 import { serializeSvgModelAsync, type EmitSvgResult } from "@tikz-editor/core/svg/index";
 import { getActiveEditorPlatform } from "../platform/current";
 import { publishUiError } from "./ui-notifications";
 import { prepareSvgForPdf } from "./pdf-svg-preparation";
+import { injectPngDpiChunk } from "./png-dpi-metadata";
 
 const DEFAULT_PNG_EXPORT_DPI = 144;
 const MIN_PNG_EXPORT_DPI = 36;
@@ -108,6 +110,7 @@ export async function renderPngExport(
   canvas.width = pixelWidth;
   canvas.height = pixelHeight;
 
+  let blob: Blob;
   try {
     const context = canvas.getContext("2d");
     if (!context) {
@@ -130,14 +133,16 @@ export async function renderPngExport(
       URL.revokeObjectURL(svgUrl);
     }
 
-    const blob = await canvasToBlob(canvas, artifact.mimeType);
-    return { artifact, blob, dpi, pixelWidth, pixelHeight };
+    blob = await canvasToBlob(canvas, artifact.mimeType);
   } finally {
     // The encoded blob owns its pixels. Release the scratch backing surface
     // immediately, including decode/encoding failures, rather than waiting for GC.
     canvas.width = 0;
     canvas.height = 0;
   }
+
+  const withDpi = await addPngDpiMetadata(blob, dpi);
+  return { artifact, blob: withDpi, dpi, pixelWidth, pixelHeight };
 }
 
 export async function exportPngDownload(
@@ -372,6 +377,42 @@ function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string): Promise<Blob
       }
       resolve(blob);
     }, mimeType);
+  });
+}
+
+async function addPngDpiMetadata(blob: Blob, dpi: number): Promise<Blob> {
+  try {
+    const arrayBuffer = typeof blob.arrayBuffer === "function"
+      ? await blob.arrayBuffer()
+      : await readBlobAsArrayBuffer(blob);
+    const bytes = new Uint8Array(arrayBuffer);
+    const withDpi = injectPngDpiChunk(bytes, dpi);
+    if (withDpi === bytes) {
+      return blob;
+    }
+    return new Blob([withDpi], { type: blob.type || PNG_EXPORT_MIME_TYPE });
+  } catch {
+    // Never let DPI metadata injection break the export; fall back to the
+    // original canvas-encoded PNG on any unexpected failure.
+    return blob;
+  }
+}
+
+function readBlobAsArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result === "string" || result === null) {
+        reject(new Error("Failed to read PNG blob."));
+        return;
+      }
+      resolve(result);
+    };
+    reader.onerror = () => {
+      reject(reader.error ?? new Error("Failed to read PNG blob."));
+    };
+    reader.readAsArrayBuffer(blob);
   });
 }
 

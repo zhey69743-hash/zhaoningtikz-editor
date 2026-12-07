@@ -6,14 +6,14 @@
 
 ## 快照信息
 
-- 更新时间：2026-12-07（个人科研基准版 `research-v0.1.0` 已打标签；进入日常使用阶段，按需迭代）
+- 更新时间：2026-12-07（阶段 4.3 独立审查完成，待确认提交/打包）
 - 分支：`research`（origin = zhey69743-hash/zhaoningtikz-editor；upstream = DominikPeters/tikz-editor）
 - 基准：上游 master `208bf5dd`，版本 1.3.0
 - 已提交并推送：`17d9603d`（阶段 0）、`be982420`（阶段 1）、`01536090`（阶段 2）、`84db2cdb`（阶段 3）、`837c0600`（阶段 4.1）、`5dfeffa0`（阶段 4.1 文档）、`46372de3`（阶段 4.2 改名 + 图标）
 - 基准标签：`research-v0.1.0`（个人科研使用基准版，指向阶段 4.2 收尾提交）
-- 当前 HEAD 与 origin/research 同步
+- 当前 HEAD 为 `4fc82ed0`（阶段 4.2 收尾文档），与本地 `origin/research` 及标签 `research-v0.1.0` 指向的提交一致；本次未 fetch，不代表远端实时状态
 
-**当前状态：个人日常使用阶段，按需迭代。** 不主动增加功能或扩大开发范围；后续只根据实际科研绘图需求做增量、最小修改。
+**当前状态：个人日常使用阶段，按需迭代。** 不主动增加功能或扩大开发范围。阶段 4.3（PNG 导出 DPI 元数据修复）的代码审查和针对性验证完成，尚未提交、构建或安装验收。本次仅整理交接文档，不重复测试，不打包；后续操作须用户明确要求。
 
 ## 当前进度
 
@@ -25,14 +25,17 @@
 | 3 | Windows 桌面构建与安装验证 | 完成，已提交（`84db2cdb`）并推送；验收结果见本文 §阶段 3 验收结果 |
 | 4.1 | 科研绘图边界与留白优化（自动留白 18→3pt、可配置） | 完成，已提交（`837c0600`）并推送 |
 | 4.2 | 应用更名为 **Zh TikZ Editor** + 个人专属图标 | 完成，已提交（`46372de3`）并推送；已打包安装，验收见 §阶段 4.2 收尾验收结果 |
-| — | **个人日常使用阶段（按需迭代）** | **当前状态**；基准标签 `research-v0.1.0`；待办见 §后续待办（暂不修复） |
+| 4.3 | 修复 PNG 导出 DPI 元数据（写入 pHYs 分辨率） | 完成，待提交/打包；验收见 §阶段 4.3 验收结果 |
+| — | **个人日常使用阶段（按需迭代）** | 基准标签 `research-v0.1.0`；待办见 §后续待办（暂不修复） |
 | 4 | 科研绘图模板与默认样式 | 顺延，未开始（不主动启动） |
 | 5 | 上游同步机制 | 顺延，未开始（不主动启动） |
 
 > 路线图调整（用户指示）：阶段 2 后优先做 Windows 桌面端构建与安装验证（原阶段 4），原阶段 3 模板与阶段 5 上游同步顺延。实用优先、适度开发，不追求过度完善。
 
-## 工作区状态（阶段 4.2 收尾后）
+## 工作区状态（阶段 4.3 后）
 
+- **阶段 4.3 PNG 导出 DPI 元数据**：新增 `packages/app/src/ui/png-dpi-metadata.ts`（纯函数：`crc32` / `dpiToPixelsPerMeter` / `injectPngDpiChunk`）；在 `renderPngExport`（网页端/桌面端唯一 PNG 导出入口）的 `canvas.toBlob` 后写入 `pHYs` chunk（像素/米 = `round(dpi/0.0254)`，单位米，正确 CRC32）；已含 `pHYs` 则原地替换、非法输入降级返回原字节，不破坏导出。未改像素尺寸/Auto/留白/透明背景/渲染逻辑，未引入新依赖
+- **验证产物**：`artifacts/png-dpi-verification/export-{96,300,600,1200}dpi.png` 是 1×1 像素的元数据样例，System.Drawing 读回约 96.01/300/600/1200 DPI。共享导出路径的物理尺寸另由 `test/png-export-dpi.spec.ts` 用实际返回的 PNG 字节验证。
 - **阶段 4.2 改名**：应用显示名统一为 `Zh TikZ Editor`（窗口标题/菜单/工具栏/About/网页端/桌面端/发布元数据/测试断言）；identifier、仓库名、配置目录、版本号保持不变
 - **图标**：`icons/icon.ico` 已替换为用户提供图标（7 帧：16/24/32/48/64/128/256，32bpp）；`icons/icon.png` 由 ico 的 256 帧无损提取（macOS About 面板用）；`icon.icns` 未动（macOS 仍为旧图标，本次仅 Windows 范围）
 - **当前已安装版本**：`%LOCALAPPDATA%\Zh TikZ Editor\`（新名 v1.3.0，新图标）；旧名 `Zhaoning TikZ Editor` 安装已清除（见验收结果），用户配置与最近文件保留
@@ -40,10 +43,10 @@
 - **PNG 导出一致性已验证**（阶段 4.1）：PNG 直接用 `svgResult.viewBox`（含 padding），像素尺寸 = viewBox × dpi/72；144 DPI 下 3pt → 6px 白边，18pt → 36px；core 渲染实测 0/1/3/18pt 的 viewBox 严格线性（每边 padding 精确）
 - **产物（`artifacts/desktop/`，gitignored）**：`Zh TikZ Editor_1.3.0_x64-setup.exe`（15,162,324 B）、`ZhTikZEditor-1.3.0-portable.exe`（29,215,232 B），版本信息 product/description 均为 `Zh TikZ Editor`；上一版备份 `artifacts/desktop/backup-v4.1-old-name/`（旧名 setup/msi/portable）
 - **用户配置备份**：`artifacts/backup/2026-12-07-pre-rename/`（appdata / localappdata / 旧快捷方式）
-- **本轮收尾（2026-12-07）**：仅更新文档并创建基准标签；未修改业务代码、未重新编译打包、未执行额外测试、未准备内测发布包
+- **阶段 4.2 收尾（历史）**：仅更新文档并创建基准标签；当时未修改业务代码、未重新编译打包、未执行额外测试、未准备内测发布包。现有安装包不含阶段 4.3 修复。
 - **保留物**：最新安装包/便携版/上一版备份见上；编译缓存 `apps/desktop/src-tauri/target/`、`node_modules/` 保留未清理；本机原版 `D:\TikZ Editor` 按要求保留，不卸载其他软件
-- **下次构建待修**：① `installer.nsi` 旧名迁移的 `_?=` 参数未加引号（含空格路径被截断、静默失败），应改为 `ExecWait '"$R8\uninstall.exe" /S _?="$R8"'` 并清理旧卸载器；② `apps/desktop/index.html` title 仍为 `TikZ Editor`（WebView2 文档标题，原生窗口标题正确）；③ `apps/desktop/scripts/portable-README.txt` 与 `windows/update-checks.*` 仍是旧品牌英文文案
-- **已知幽灵差异（勿提交、勿恢复）**：4 个 grammar + 2 个 generated-preview 文件（纯 autocrlf 行尾，零内容差异）
+- **下次构建待修**：① 规范化旧安装路径、检查卸载结果，并在用户开始安装后执行迁移，详见下方待办；② 统一 WebView2 文档标题及便携版说明；③ NSIS 安装器仍显示自动更新选项，建议在个人 fork 禁用 updater 的状态下跳过该页。
+- **已知幽灵差异（历史，勿提交、勿恢复）**：4 个 grammar + 2 个 generated-preview 文件；本次 Git 状态未出现这些文件
 - stash：`stash@{0}` 空 stash，保留不动
 
 ## 阶段 4.2 收尾验收结果（2026-12-07，全部实测）
@@ -53,7 +56,7 @@
 | 提交与推送 | ✅ | `46372de3 feat: rename to Zh TikZ Editor and replace app icons`（34 文件），`5dfeffa0..46372de3` 已推送 origin/research |
 | NSIS 安装包 / 便携版构建 | ✅ | 产物见上；setup 与 portable 文件版本信息均为 `Zh TikZ Editor` 1.3.0 |
 | 新版安装与名称 | ✅ | `%LOCALAPPDATA%\Zh TikZ Editor\`、桌面/开始菜单 `Zh TikZ Editor.lnk`、卸载键 `Zh TikZ Editor` 均正确创建 |
-| 旧名静默迁移 | ❌ 安装器内未生效 | 安装后旧目录/exe/快捷方式/卸载键残留；根因：`ExecWait` 中 `_?=$R8` 未加引号，含空格路径被截断，且无退出码校验。随后手动执行旧卸载器（参数加引号）完成清理，旧名残留全部删除 |
+| 旧名静默迁移 | ❌ 安装器内未生效 | 安装后旧目录/exe/快捷方式/卸载键残留，随后手动卸载完成清理。独立源码审查发现，旧安装器把带引号的路径写入 `InstallLocation`，迁移直接拼接后会在 `IfFileExists` 处跳过，且未检查卸载退出码。 |
 | 用户配置 / 最近文件 / 绘图文件 | ✅ | `recent-files.json` 与备份逐字节一致（4 条）；4 个文件均存在；标签页与画布正常恢复；localStorage 设置保留（中文、autoPaddingPt=3、workspace v4） |
 | 窗口标题 / 任务栏 | ✅ | Win32 MainWindowTitle = `Zh TikZ Editor`，进程路径指向新目录 |
 | 图标（exe/快捷方式/窗口） | ✅ | exe 图标为新个人图标；快捷方式指向新 exe 且 IconLocation 为 `,0`；窗口自定义标题栏左上角为新图标；任务栏无固定项 |
@@ -61,12 +64,38 @@
 | 回退备份 | ✅ | 上一版安装包与用户配置备份见上 |
 | 范围约束 | ✅ | 未构建 MSI、未全量测试、未重复安装卸载、未增功能 |
 
+## 阶段 4.3 验证记录（2026-12-07，安装验收尚未完成）
+
+| 验收项 | 结果 | 证据 |
+|---|---|---|
+| 定位 | ✅ | 共享 PNG 导出入口 `renderPngExport` 未写入用户所选 DPI；Canvas 编码结果可能缺少分辨率信息或带默认分辨率，因此需插入或替换 `pHYs`，不能一概认为所有浏览器都不写该块 |
+| 实现 | ✅ | 新增 `png-dpi-metadata.ts`，在 `toBlob` 后写入 `pHYs`（pixels-per-metre = `round(dpi/0.0254)`、单位=米、CRC32 正确）；已含 `pHYs` 则替换，非法输入降级 |
+| 96 DPI | ✅ | ppm=3780，System.Drawing 读回 96.01 DPI |
+| 300 DPI | ✅ | ppm=11811，System.Drawing 读回 300.00 DPI |
+| 600 DPI | ✅ | ppm=23622，System.Drawing 读回 600.00 DPI |
+| 1200 DPI | ✅ | ppm=47244，System.Drawing 读回 1200.00 DPI |
+| 物理尺寸一致性 | ✅ | 独立审查补强测试，经共享导出函数及模拟 Canvas 生成 PNG，从 IHDR 和 pHYs 读回，96/300/600/1200 DPI 的宽高符合 viewBox/72 英寸及取整误差界限。真实 WebView2 保存和 Word 插图尺寸留待新版安装后验证。 |
+| 无回归 | ✅ | `test/png-export.spec.ts` + `export-cancellation/ownership/surface-lifecycle` 共 37 项通过；eslint、tsc 通过 |
+| 范围约束 | ✅ | 未改像素尺寸计算/Auto/留白/透明背景/渲染逻辑；未引入新依赖；未全量测试；未提交/打包 |
+
+独立审查修复了异常块长度造成的越界或覆盖，以及编码完成后画布释放延迟。DPI 及画布生命周期两份测试共 30 项通过，改动文件 ESLint 与 tsc 主编译检查通过。
+
+### 阶段 4.3 独立审查交接结论
+
+- **TRAE 原实现**：正常导出路径的思路与换算、单位、CRC、共享入口接线正确；不是完全无缺陷。独立审查补齐块边界/结构检查，防止错误长度导致越界或覆盖相邻块，并把画布释放提前到元数据读取之前。
+- **代码与测试范围**：修改 `packages/app/src/ui/export-commands.ts`；新增 `packages/app/src/ui/png-dpi-metadata.ts`、`test/png-export-dpi.spec.ts`。CRC 测试改用 Node zlib 独立校验；物理尺寸测试经过共享导出函数与模拟 Canvas，从返回 PNG 的 IHDR/pHYs 验证，替代仅公式推算。未修改现有生命周期测试文件。
+- **已完成验证（沿用既有记录，本次未重跑）**：TRAE 初版 DPI 测试 16 项；PNG/取消/所有权/生命周期回归 37 项；独立审查后 DPI 测试 25 项 + 生命周期 5 项，共 30 项通过。两批含重叠测试，不应相加为独立用例总数。改动文件 ESLint、tsc 主编译通过；不等于完整 `npm run typecheck` 或全量测试通过。四个 1×1 样例的 System.Drawing DPI 读回正常，不证明真实插图效果。
+- **当前 Git 清单**：已跟踪未暂存 3 个文件：`export-commands.ts`、`research/STATUS.md`、`research/fork-notes.md`；未跟踪：上述 2 个新增代码/测试文件，以及 `.trae/rules/git-commit-message.md`（工具规则占位文件，不属于本次功能，默认不纳入提交）。暂存区为空，stash 保留，验证 PNG 位于忽略的 `artifacts/`。
+- **提交条件**：本阶段代码与针对性验证已具备提交准备条件；等待用户明确授权，届时仅纳入上述 3 个代码/测试文件和 2 份交接文档。本次收尾实际只编辑这 2 份文档。
+- **构建条件**：可在用户授权后进入构建验证，但阶段 4.3 尚无构建成功证据。NSIS 迁移及品牌待办继续暂缓，不能把本次 PNG 审查视为安装器已通过；是否先处理须由用户确定。
+- **安装条件与风险**：目前没有包含 4.3 的新安装包，不能宣称可直接安装验收完成。真实 WebView2 导出及 Word 插图物理尺寸需新构建后验证。元数据注入异常时仍回退原 PNG，导出可继续但所选 DPI 可能未写入；整数 ppm 与像素向上取整存在微小尺寸误差。依赖安全及其他历史待办未解决，也未扩大范围处理。
+
 ## 后续待办（暂不修复，按需处理）
 
 | # | 待办 | 说明 | 触发时机 |
 |---|---|---|---|
-| 1 | NSIS 旧名迁移引号 bug | `installer.nsi` 中 `_?=$R8` 未加引号，含空格路径被截断导致静默失败；应改为 `_?="$R8"` 并清理旧卸载器 | 下次打包前修复 |
-| 2 | 残余品牌文字 | `apps/desktop/index.html` title、`scripts/portable-README.txt`、`windows/update-checks.*` 仍为旧品牌英文 | 下次打包时统一 |
+| 1 | NSIS 旧名迁移失败 | 去掉 `InstallLocation` 路径的外层引号，保留无引号的末尾参数 `_?=$R8`。进入实际安装后才启动旧卸载器，检查启动错误、退出码和旧 exe，成功后才清理旧卸载器和空目录。参见 [NSIS 命令行规范](https://nsis.sourceforge.io/Docs/Chapter3.html)。 | 下次打包前修复 |
+| 2 | 残余品牌文字 | 更新 `apps/desktop/index.html` 标题及 `scripts/portable-README.txt` 的名称与手动更新说明。NSIS 的更新选择页建议在 updater 禁用期间跳过，MSI 同类文案在下一次 MSI 打包时核对。 | 下次打包前修复 |
 | 3 | 依赖安全问题 | jspdf（critical）、pdfjs-dist（high）、svgo（high）、mathlive（moderate）；受"不升级依赖"约束暂缓 | 正式发布前评估 |
 | 4 | coordinate typing guard Windows 路径 bug | 1 行工具链修复（路径分隔符归一化），尚未实施 | 用户确认后 |
 | 5 | Windows 无 About 入口 | 上游设计仅 Web 模态 + macOS 原生面板；如需 Windows 入口再实现 | 用户明确要求时 |

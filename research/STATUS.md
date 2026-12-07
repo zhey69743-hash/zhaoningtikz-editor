@@ -6,11 +6,11 @@
 
 ## 快照信息
 
-- 更新时间：2026-12-07（阶段 3 桌面构建与安装验证完成）
+- 更新时间：2026-12-07（阶段 4.1 完成，新版已安装验证）
 - 分支：`research`（origin = zhey69743-hash/zhaoningtikz-editor；upstream = DominikPeters/tikz-editor）
 - 基准：上游 master `208bf5dd`，版本 1.3.0
-- 已提交：`17d9603d`（阶段 0）、`be982420`（阶段 1）、`01536090`（阶段 2）
-- 未推送（用户要求：不擅自推送）
+- 已提交并推送：`17d9603d`（阶段 0）、`be982420`（阶段 1）、`01536090`（阶段 2）、`84db2cdb`（阶段 3）、`837c0600`（阶段 4.1）
+- 当前 HEAD 与 origin/research 同步
 
 ## 当前进度
 
@@ -20,7 +20,7 @@
 | 1 | 应用身份（Zhaoning TikZ Editor / com.zhaoning.tikzeditor）+ 更新器禁用 | 完成，已提交 |
 | 2 | 简体中文界面（自建 i18n，settings 加 language） | 完成，已提交；范围冻结，遗留项见 fork-notes §阶段 2 后续优化清单 |
 | 3 | Windows 桌面构建与安装验证 | 完成，已提交（`84db2cdb`）并推送；验收结果见本文 §阶段 3 验收结果 |
-| 4.1 | 科研绘图边界与留白优化（自动留白 18→3pt、可配置） | 完成，已提交并推送 |
+| 4.1 | 科研绘图边界与留白优化（自动留白 18→3pt、可配置） | 完成，已提交（`837c0600`）并推送 |
 | 4 | 科研绘图模板与默认样式 | 顺延，未开始 |
 | 5 | 上游同步机制 | 顺延，未开始 |
 
@@ -31,8 +31,8 @@
 - 阶段 4.1 已提交（11 文件：settings 2、compute 1、UI 4（含 css）、i18n 1、测试 1、文档 2）
 - **阶段 4.1 实际需求澄清（用户）**：主要目的是 PNG 导出外围留白小、插入 Word 视觉紧凑，不是严格物理尺寸控制；现有 auto padding 实现已满足，不做目标图幅控制/尺寸偏差提示/字号补偿
 - **PNG 导出一致性已验证**：PNG 直接用 `svgResult.viewBox`（含 padding），像素尺寸 = viewBox × dpi/72；144 DPI 下 3pt → 6px 白边，18pt → 36px；core 渲染实测 0/1/3/18pt 的 viewBox 严格线性（每边 padding 精确）
-- **产物（已保存至 `artifacts/desktop/`，gitignored）**：安装包 14.2 MB + 便携版 27.6 MB
-- 已安装：`%LOCALAPPDATA%\Zhaoning TikZ Editor\`（日常使用）
+- **产物（`artifacts/desktop/`，gitignored）**：新版 `Zhaoning TikZ Editor_1.3.0_x64-setup.exe`（14.19 MiB，含留白功能）+ `Zhaoning TikZ Editor_1.3.0_x64_en-US.msi`（16.32 MiB）；`ZhaoningTikZEditor-1.3.0-portable.exe` 仍是阶段 3 构建（未含 4.1 留白功能，需要时用 tauri.portable.conf.json 重新构建）
+- 已安装：`%LOCALAPPDATA%\Zhaoning TikZ Editor\` —— 新版 NSIS 已覆盖旧版（2026-12-07 19:40 构建），验证通过：正常启动、用户配置保留（字号/中文界面/留白值）、最近绘图文件恢复、自动留白控件生效
 - **已知幽灵差异（勿提交、勿恢复）**：4 个 grammar + 2 个 generated-preview 文件（纯 autocrlf 行尾，零内容差异）
 - stash：`stash@{0}` 空 stash，保留不动
 
